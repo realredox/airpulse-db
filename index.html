@@ -27,7 +27,7 @@
     .checks { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: bold; }
     .stand-summary { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
     .stand-chip { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: bold; cursor: pointer; }
-    .stand-chip:hover { background: #00205b; color: #fff; }
+    .stand-chip:hover, .stand-chip.active { background: #00205b; color: #fff; border-color: #00205b; }
     .table-wrap { max-width: 1540px; margin: 0 auto 30px; background: #fff; border-radius: 10px; overflow-x: auto; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
     th { background: #00205b; color: #fff; padding: 10px 7px; text-align: center; position: sticky; top: 0; z-index: 10; }
@@ -105,9 +105,9 @@
 
   <div class="action-bar">
     <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
-      <div class="field" style="width:170px;">
+      <div class="field" style="width:180px;">
         <label>편명 / 공항</label>
-        <input type="text" id="f-kw" placeholder="예: 7C101, LAX" oninput="applyFilters()">
+        <input type="text" id="f-kw" placeholder="예: 7C, 7C101, LAX" oninput="applyFilters()">
       </div>
       <div class="field" style="width:120px;">
         <label>주기장</label>
@@ -212,6 +212,25 @@ function getStandZone(r) {
   return "미배정";
 }
 
+function matchKw(r, fKw) {
+  if (!fKw) return true;
+  const tokens = fKw.split(/[\s,]+/).map(t => t.trim()).filter(Boolean);
+  if (!tokens.length) return true;
+  const flt = String(r["편명"] || "").trim().toUpperCase();
+  const dep = String(r["출발지"] || "").trim().toUpperCase();
+  const arr = String(r["도착지"] || "").trim().toUpperCase();
+
+  return tokens.some(tok => {
+    if (/^[A-Z]{3}$/.test(tok)) {
+      return dep === tok || arr === tok;
+    }
+    if (tok.length === 2 || /\d/.test(tok) || tok.length >= 4) {
+      return flt.includes(tok);
+    }
+    return flt.includes(tok) || dep.includes(tok) || arr.includes(tok);
+  });
+}
+
 async function fetchDB(silent = false) {
   try {
     const res = await fetch(DB_URL + "?t=" + Date.now());
@@ -244,15 +263,14 @@ function applyFilters() {
   const onlyChg = document.getElementById("f-changed").checked;
   const onlySel = document.getElementById("f-selected").checked;
 
-  VIEW_RECORDS = ALL_RECORDS.filter(r => {
+  const baseRecords = ALL_RECORDS.filter(r => {
     if (!incCS && r._is_cs) return false;
     if (onlyChg && !r._changed) return false;
     if (onlySel && !SELECTED_KEYS.has(getRowKey(r))) return false;
     if (fAirlines.length && !fAirlines.includes((r["항공사코드"] || "").toUpperCase())) return false;
     if (fIO !== "전체" && r["구분"] !== fIO) return false;
     if (fType !== "전체" && r["여객/화물"] !== fType) return false;
-    if (fTerm !== "전체" && getStandZone(r) !== fTerm) return false;
-    if (fKw && !`${r["편명"]} ${r["출발지"]} ${r["도착지"]}`.toUpperCase().includes(fKw)) return false;
+    if (!matchKw(r, fKw)) return false;
     if (fStand && !(r["주기장"] || "").toUpperCase().includes(fStand)) return false;
 
     const ymd = r["일자코드"] || "";
@@ -265,23 +283,33 @@ function applyFilters() {
     return true;
   });
 
-  renderStandSummary();
+  VIEW_RECORDS = fTerm === "전체"
+    ? baseRecords
+    : baseRecords.filter(r => getStandZone(r) === fTerm);
+
+  renderStandSummary(baseRecords, fTerm);
   renderTable(true);
 }
 
-function renderStandSummary() {
+function renderStandSummary(baseRecords, activeTerm) {
   const termCounts = { "T1": 0, "탑승동": 0, "T2": 0, "원격": 0, "화물": 0 };
-  const standCounts = {};
-
-  VIEW_RECORDS.forEach(r => {
+  baseRecords.forEach(r => {
     const zone = getStandZone(r);
     if (termCounts[zone] !== undefined) termCounts[zone]++;
+  });
+
+  const standCounts = {};
+  VIEW_RECORDS.forEach(r => {
     const st = r["주기장"] || "미배정";
     standCounts[st] = (standCounts[st] || 0) + 1;
   });
 
+  const allChip = `<span class="stand-chip ${activeTerm === "전체" ? "active" : ""}" onclick="filterByTerm('전체')">ALL (${baseRecords.length}편)</span>`;
   document.getElementById("term-summary").innerHTML = `<strong style="font-size:12px;color:#00205b;">🏢 주기장 구역별 항공편수:</strong>` +
-    Object.entries(termCounts).map(([tm, cnt]) => `<span class="stand-chip" onclick="filterByTerm('${tm}')">${tm} (${cnt}편)</span>`).join("");
+    allChip +
+    Object.entries(termCounts).map(([tm, cnt]) =>
+      `<span class="stand-chip ${activeTerm === tm ? "active" : ""}" onclick="filterByTerm('${tm}')">${tm} (${cnt}편)</span>`
+    ).join("");
 
   const sorted = Object.entries(standCounts).sort((a, b) => b.at(1) - a.at(1)).slice(0, 15);
   document.getElementById("stand-summary").innerHTML = `<strong style="font-size:12px;color:#00205b;">📍 주기장별 항공편수:</strong>` +
