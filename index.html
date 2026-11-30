@@ -263,7 +263,7 @@ function applyFilters() {
   const onlyChg = document.getElementById("f-changed").checked;
   const onlySel = document.getElementById("f-selected").checked;
 
-  const baseRecords = ALL_RECORDS.filter(r => {
+  const coreRecords = ALL_RECORDS.filter(r => {
     if (!incCS && r._is_cs) return false;
     if (onlyChg && !r._changed) return false;
     if (onlySel && !SELECTED_KEYS.has(getRowKey(r))) return false;
@@ -271,7 +271,6 @@ function applyFilters() {
     if (fIO !== "전체" && r["구분"] !== fIO) return false;
     if (fType !== "전체" && r["여객/화물"] !== fType) return false;
     if (!matchKw(r, fKw)) return false;
-    if (fStand && !(r["주기장"] || "").toUpperCase().includes(fStand)) return false;
 
     const ymd = r["일자코드"] || "";
     const hh = fmtHHMM(r["STD/A"]).slice(0, 2);
@@ -283,37 +282,46 @@ function applyFilters() {
     return true;
   });
 
-  VIEW_RECORDS = fTerm === "전체"
-    ? baseRecords
-    : baseRecords.filter(r => getStandZone(r) === fTerm);
+  const matchTerm = r => fTerm === "전체" || getStandZone(r) === fTerm;
+  const matchStand = r => !fStand || (r["주기장"] || "").toUpperCase().includes(fStand);
 
-  renderStandSummary(baseRecords, fTerm);
+  const baseNoTerm = coreRecords.filter(matchStand);
+  const baseNoStand = coreRecords.filter(matchTerm);
+  VIEW_RECORDS = baseNoStand.filter(matchStand);
+
+  renderStandSummary(baseNoTerm, fTerm, baseNoStand, fStand);
   renderTable(true);
 }
 
-function renderStandSummary(baseRecords, activeTerm) {
+function renderStandSummary(baseNoTerm, activeTerm, baseNoStand, activeStand) {
   const termCounts = { "T1": 0, "탑승동": 0, "T2": 0, "원격": 0, "화물": 0 };
-  baseRecords.forEach(r => {
+  baseNoTerm.forEach(r => {
     const zone = getStandZone(r);
     if (termCounts[zone] !== undefined) termCounts[zone]++;
   });
 
   const standCounts = {};
-  VIEW_RECORDS.forEach(r => {
+  baseNoStand.forEach(r => {
     const st = r["주기장"] || "미배정";
     standCounts[st] = (standCounts[st] || 0) + 1;
   });
 
-  const allChip = `<span class="stand-chip ${activeTerm === "전체" ? "active" : ""}" onclick="filterByTerm('전체')">ALL (${baseRecords.length}편)</span>`;
+  const allTermChip = `<span class="stand-chip ${activeTerm === "전체" ? "active" : ""}" onclick="filterByTerm('전체')">ALL (${baseNoTerm.length}편)</span>`;
   document.getElementById("term-summary").innerHTML = `<strong style="font-size:12px;color:#00205b;">🏢 주기장 구역별 항공편수:</strong>` +
-    allChip +
+    allTermChip +
     Object.entries(termCounts).map(([tm, cnt]) =>
       `<span class="stand-chip ${activeTerm === tm ? "active" : ""}" onclick="filterByTerm('${tm}')">${tm} (${cnt}편)</span>`
     ).join("");
 
+  const allStandChip = `<span class="stand-chip ${!activeStand ? "active" : ""}" onclick="filterByStand('')">ALL (${baseNoStand.length}편)</span>`;
   const sorted = Object.entries(standCounts).sort((a, b) => b.at(1) - a.at(1)).slice(0, 15);
   document.getElementById("stand-summary").innerHTML = `<strong style="font-size:12px;color:#00205b;">📍 주기장별 항공편수:</strong>` +
-    sorted.map(([st, cnt]) => `<span class="stand-chip" onclick="filterByStand('${st === '미배정' ? '' : st}')">${st}번 (${cnt}편)</span>`).join("");
+    allStandChip +
+    sorted.map(([st, cnt]) => {
+      const val = st === "미배정" ? "" : st;
+      const isActive = activeStand && activeStand === val.toUpperCase();
+      return `<span class="stand-chip ${isActive ? "active" : ""}" onclick="filterByStand('${val}')">${st === "미배정" ? "미배정" : st + "번"} (${cnt}편)</span>`;
+    }).join("");
 }
 
 function filterByTerm(tm) {
