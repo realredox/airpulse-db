@@ -24,17 +24,18 @@
     .btn-success { background: #0d9488; color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #94a3b8; color: #1e293b; padding: 5px 9px; }
     .action-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
-    .checks { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: bold; }
+    .checks { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: bold; }
     .stand-summary { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
     .stand-chip { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: bold; cursor: pointer; }
     .stand-chip:hover, .stand-chip.active { background: #00205b; color: #fff; border-color: #00205b; }
-    .table-wrap { max-width: 1540px; margin: 0 auto 30px; background: #fff; border-radius: 10px; overflow-x: auto; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .table-wrap { max-width: 1540px; max-height: 72vh; margin: 0 auto 20px; background: #fff; border-radius: 10px; overflow: auto; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
     th { background: #00205b; color: #fff; padding: 10px 7px; text-align: center; position: sticky; top: 0; z-index: 10; }
     td { padding: 7px 7px; border-bottom: 1px solid #e2e8f0; text-align: center; }
     tr.row-in { background: #f0f9ff; }
     tr.row-out { background: #fffbeb; }
-    tr.row-changed { outline: 2px solid #f97316; }
+    tr.row-cancel { background: #fef2f2 !important; }
+    tr.row-changed { outline: 2px solid #f97316; outline-offset: -2px; }
     .badge-chg { background: #f97316; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
     .badge-stand { background: #00205b; color: #fff; padding: 2px 7px; border-radius: 4px; font-weight: bold; cursor: help; display: inline-block; }
     .badge-delay { background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
@@ -105,11 +106,11 @@
 
   <div class="action-bar">
     <div style="display:flex; gap:10px; align-items:end; flex-wrap:wrap;">
-      <div class="field" style="width:180px;">
+      <div class="field" style="width:185px;">
         <label>편명 / 공항</label>
-        <input type="text" id="f-kw" placeholder="예: 7C, 7C101, LAX" oninput="applyFilters()">
+        <input type="text" id="f-kw" placeholder="예: C8, 7C101, LAX" oninput="applyFilters()">
       </div>
-      <div class="field" style="width:120px;">
+      <div class="field" style="width:130px;">
         <label>주기장</label>
         <input type="text" id="f-stand" placeholder="예: 101, 627" oninput="applyFilters()">
       </div>
@@ -119,6 +120,7 @@
       <div class="checks">
         <label><input type="checkbox" id="f-cs" onchange="applyFilters()"> 코드쉐어 포함</label>
         <label style="color:#ea580c;"><input type="checkbox" id="f-changed" onchange="applyFilters()"> 방금변경만</label>
+        <label style="color:#dc2626;"><input type="checkbox" id="f-cancel" onchange="applyFilters()"> 결항만</label>
         <label style="color:#0d9488;"><input type="checkbox" id="f-selected" onchange="applyFilters()"> 선택만 보기</label>
         <button class="btn btn-outline" id="btn-clear-sel" style="font-size:12px;padding:3px 8px;display:none;" onclick="clearSelected()">선택해제</button>
         <span id="result-count" style="color:#00205b;">조회: 0편</span>
@@ -152,7 +154,7 @@
 </div>
 
 <footer style="max-width:1540px;margin:0 auto 24px;padding:10px 16px;text-align:center;font-size:12px;color:#64748b;line-height:1.6;">
-  데이터 출처: 공공데이터포털 · 인천국제공항공사 운항정보<br>
+  데이터 출처: 공공데이터포털(<a href="https://www.data.go.kr" target="_blank" style="color:#475569;">www.data.go.kr</a>) · 인천국제공항공사 운항정보<br>
   본 웹페이지는 인천국제공항공사 및 정부 기관을 대표하거나 제휴한 공식 서비스가 아니며, 현장 업무 참고용 정보를 제공합니다.
 </footer>
 
@@ -177,12 +179,31 @@
 </div>
 <script>
 const DB_URL = "https://storage.googleapis.com/airpulse-icn-data-2026/flight_db.json";
+const SEL_STORAGE_KEY = "airpulse_selected_keys";
 
 let ALL_RECORDS = [];
 let VIEW_RECORDS = [];
 let SELECTED_KEYS = new Set();
 let RENDER_LIMIT = 300;
 let LOADED_XLSX = null;
+let DATE_MIN = "";
+let DATE_MAX = "";
+
+function loadSelectedKeys() {
+  try {
+    const raw = localStorage.getItem(SEL_STORAGE_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) SELECTED_KEYS = new Set(arr);
+    }
+  } catch (_) {}
+}
+
+function saveSelectedKeys() {
+  try {
+    localStorage.setItem(SEL_STORAGE_KEY, JSON.stringify([...SELECTED_KEYS]));
+  } catch (_) {}
+}
 
 function fmtHHMM(t) {
   const s = String(t || "").trim();
@@ -217,6 +238,52 @@ function getStandZone(r) {
   return "미배정";
 }
 
+function parseMins(hhmm) {
+  if (!hhmm || !hhmm.includes(":")) return -1;
+  const [h, m] = hhmm.split(":").map(Number);
+  return (isNaN(h) || isNaN(m)) ? -1 : h * 60 + m;
+}
+
+function shiftYmd(ymd, days) {
+  if (ymd.length !== 8 || days === 0) return ymd;
+  const y = parseInt(ymd.slice(0, 4), 10);
+  const m = parseInt(ymd.slice(4, 6), 10);
+  const d = parseInt(ymd.slice(6, 8), 10);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}${mm}${dd}`;
+}
+
+// 실제 조업 기준 시각 계산: ATD/A > ETD/A > STD/A (자정 넘김 보정 포함)
+function getEffectiveDateTime(r) {
+  const baseYmd = String(r["일자코드"] || "").trim();
+  const std = fmtHHMM(r["STD/A"]);
+  const etd = fmtHHMM(r["ETD/A"]);
+  const atd = fmtHHMM(r["ATD/A"]);
+
+  const eff = atd !== "-" ? atd : (etd !== "-" ? etd : std);
+  let effYmd = baseYmd;
+
+  if (baseYmd.length === 8 && std !== "-" && eff !== "-") {
+    const stdMins = parseMins(std);
+    const effMins = parseMins(eff);
+    if (stdMins >= 0 && effMins >= 0) {
+      const diff = effMins - stdMins;
+      if (diff < -360) effYmd = shiftYmd(baseYmd, 1);
+      else if (diff > 1080) effYmd = shiftYmd(baseYmd, -1);
+    }
+  }
+
+  const hh = eff !== "-" ? eff.slice(0, 2) : "";
+  const dh = (effYmd.length === 8 && hh)
+    ? `${effYmd.slice(0, 4)}-${effYmd.slice(4, 6)}-${effYmd.slice(6, 8)} ${hh}`
+    : "";
+  const sortKey = `${effYmd || "99999999"} ${eff === "-" ? "99:99" : eff}`;
+  return { ymd: effYmd, hhmm: eff, dh, sortKey };
+}
+
 function matchKw(r, fKw) {
   if (!fKw) return true;
   const tokens = fKw.split(/[\s,]+/).map(t => t.trim()).filter(Boolean);
@@ -229,11 +296,56 @@ function matchKw(r, fKw) {
     if (/^[A-Z]{3}$/.test(tok)) {
       return dep === tok || arr === tok;
     }
-    if (tok.length === 2 || /\d/.test(tok) || tok.length >= 4) {
-      return flt.includes(tok);
+    if (/^\d+$/.test(tok)) {
+      const numPart = flt.length > 2 ? flt.slice(2) : flt;
+      return numPart.includes(tok);
     }
-    return flt.includes(tok) || dep.includes(tok) || arr.includes(tok);
+    if (/[A-Z]/.test(tok)) {
+      if (tok.length === 1) {
+        return flt.startsWith(tok) || dep.startsWith(tok) || arr.startsWith(tok);
+      }
+      return flt.startsWith(tok) || (tok.length >= 3 && normalizeFlt(flt) === normalizeFlt(tok));
+    }
+    return flt.startsWith(tok);
   });
+}
+
+function matchStand(r, fStand) {
+  if (!fStand) return true;
+  const tokens = fStand.split(/[\s,]+/).map(t => t.trim().toUpperCase()).filter(Boolean);
+  if (!tokens.length) return true;
+  const st = String(r["주기장"] || "").trim().toUpperCase();
+  if (!st) return false;
+  const stDigits = st.replace(/\D/g, "");
+  return tokens.some(tok => {
+    if (/[A-Z]/.test(tok)) return st === tok;
+    return st === tok || (stDigits && stDigits === tok);
+  });
+}
+
+function updateDateLimits() {
+  const ymdSet = new Set();
+  ALL_RECORDS.forEach(r => {
+    const y = String(r["일자코드"] || "").trim();
+    if (y.length === 8) ymdSet.add(y);
+  });
+  const sorted = [...ymdSet].sort();
+  if (!sorted.length) return;
+  const fmt = y => `${y.slice(0, 4)}-${y.slice(4, 6)}-${y.slice(6, 8)}`;
+  DATE_MIN = fmt(sorted[0]);
+  DATE_MAX = fmt(sorted[sorted.length - 1]);
+
+  const fromEl = document.getElementById("f-from-d");
+  const toEl = document.getElementById("f-to-d");
+  fromEl.min = DATE_MIN;
+  fromEl.max = DATE_MAX;
+  toEl.min = DATE_MIN;
+  toEl.max = DATE_MAX;
+
+  if (fromEl.value && fromEl.value < DATE_MIN) fromEl.value = DATE_MIN;
+  if (fromEl.value && fromEl.value > DATE_MAX) fromEl.value = DATE_MAX;
+  if (toEl.value && toEl.value < DATE_MIN) toEl.value = DATE_MIN;
+  if (toEl.value && toEl.value > DATE_MAX) toEl.value = DATE_MAX;
 }
 
 async function fetchDB(silent = false) {
@@ -241,10 +353,21 @@ async function fetchDB(silent = false) {
     const res = await fetch(DB_URL + "?t=" + Date.now());
     const data = await res.json();
     ALL_RECORDS = data.records || [];
-    ALL_RECORDS.sort((a, b) => {
-      const d = (a["일자코드"] || "").localeCompare(b["일자코드"] || "");
-      return d !== 0 ? d : (a["STD/A"] || "99:99").localeCompare(b["STD/A"] || "99:99");
-    });
+    ALL_RECORDS.sort((a, b) => getEffectiveDateTime(a).sortKey.localeCompare(getEffectiveDateTime(b).sortKey));
+
+    if (ALL_RECORDS.length && SELECTED_KEYS.size) {
+      const validKeys = new Set(ALL_RECORDS.map(getRowKey));
+      let changed = false;
+      for (const k of [...SELECTED_KEYS]) {
+        if (!validKeys.has(k)) {
+          SELECTED_KEYS.delete(k);
+          changed = true;
+        }
+      }
+      if (changed) saveSelectedKeys();
+    }
+
+    updateDateLimits();
     const timePart = (data.updated_at || "").split(" ").pop();
     document.getElementById("sync-status").textContent = `📡 실시간 수집: ${fmtHHMM(timePart)} (30초 자동갱신)`;
     applyFilters();
@@ -254,9 +377,16 @@ async function fetchDB(silent = false) {
 }
 
 function applyFilters() {
-  const fFromD = document.getElementById("f-from-d").value;
+  const fromEl = document.getElementById("f-from-d");
+  const toEl = document.getElementById("f-to-d");
+  if (DATE_MIN && fromEl.value && fromEl.value < DATE_MIN) fromEl.value = DATE_MIN;
+  if (DATE_MAX && fromEl.value && fromEl.value > DATE_MAX) fromEl.value = DATE_MAX;
+  if (DATE_MIN && toEl.value && toEl.value < DATE_MIN) toEl.value = DATE_MIN;
+  if (DATE_MAX && toEl.value && toEl.value > DATE_MAX) toEl.value = DATE_MAX;
+
+  const fFromD = fromEl.value;
   const fFromH = document.getElementById("f-from-h").value;
-  const fToD = document.getElementById("f-to-d").value;
+  const fToD = toEl.value;
   const fToH = document.getElementById("f-to-h").value;
   const fAirlines = document.getElementById("f-airline").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
   const fIO = document.getElementById("f-io").value;
@@ -266,33 +396,33 @@ function applyFilters() {
   const fStand = document.getElementById("f-stand").value.trim().toUpperCase();
   const incCS = document.getElementById("f-cs").checked;
   const onlyChg = document.getElementById("f-changed").checked;
+  const onlyCancel = document.getElementById("f-cancel").checked;
   const onlySel = document.getElementById("f-selected").checked;
 
   const coreRecords = ALL_RECORDS.filter(r => {
     if (!incCS && r._is_cs) return false;
     if (onlyChg && !r._changed) return false;
+    if (onlyCancel && !String(r["현황"] || "").includes("결항")) return false;
     if (onlySel && !SELECTED_KEYS.has(getRowKey(r))) return false;
     if (fAirlines.length && !fAirlines.includes((r["항공사코드"] || "").toUpperCase())) return false;
     if (fIO !== "전체" && r["구분"] !== fIO) return false;
     if (fType !== "전체" && r["여객/화물"] !== fType) return false;
     if (!matchKw(r, fKw)) return false;
 
-    const ymd = r["일자코드"] || "";
-    const hh = fmtHHMM(r["STD/A"]).slice(0, 2);
-    if (ymd.length === 8 && hh !== "-") {
-      const curDH = `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)} ${hh}`;
-      if (fFromD && curDH < `${fFromD} ${fFromH || "00"}`) return false;
-      if (fToD && curDH > `${fToD} ${fToH || "23"}`) return false;
+    const eff = getEffectiveDateTime(r);
+    if (eff.dh) {
+      if (fFromD && eff.dh < `${fFromD} ${fFromH || "00"}`) return false;
+      if (fToD && eff.dh > `${fToD} ${fToH || "23"}`) return false;
     }
     return true;
   });
 
   const matchTerm = r => fTerm === "전체" || getStandZone(r) === fTerm;
-  const matchStand = r => !fStand || (r["주기장"] || "").toUpperCase().includes(fStand);
+  const matchStandFn = r => matchStand(r, fStand);
 
-  const baseNoTerm = coreRecords.filter(matchStand);
+  const baseNoTerm = coreRecords.filter(matchStandFn);
   const baseNoStand = coreRecords.filter(matchTerm);
-  VIEW_RECORDS = baseNoStand.filter(matchStand);
+  VIEW_RECORDS = baseNoStand.filter(matchStandFn);
 
   renderStandSummary(baseNoTerm, fTerm, baseNoStand, fStand);
   renderTable(true);
@@ -342,7 +472,7 @@ function filterByStand(st) {
 function resetFilters() {
   ["f-airline","f-kw","f-stand"].forEach(id => document.getElementById(id).value = "");
   ["f-io","f-type","f-term"].forEach(id => document.getElementById(id).value = "전체");
-  ["f-cs","f-changed","f-selected"].forEach(id => document.getElementById(id).checked = false);
+  ["f-cs","f-changed","f-cancel","f-selected"].forEach(id => document.getElementById(id).checked = false);
   document.getElementById("excel-status").style.display = "none";
   setDefault6Hours();
   applyFilters();
@@ -371,10 +501,11 @@ function renderTable(resetLimit = true) {
     const rKey = getRowKey(r);
     const isChecked = SELECTED_KEYS.has(rKey);
     const isIn = r["구분"] === "INBOUND";
-    const rowCls = `${isIn ? "row-in" : "row-out"} ${r._changed ? "row-changed" : ""}`;
-    const code = (r["항공사코드"] || "").toUpperCase();
     const st = r["현황"] || "";
-    const stBadge = (st.includes("지연") || st.includes("결항")) ? `<span class="badge-delay">${st}</span>`
+    const isCancel = st.includes("결항");
+    const rowCls = `${isIn ? "row-in" : "row-out"}${isCancel ? " row-cancel" : ""}${r._changed ? " row-changed" : ""}`;
+    const code = (r["항공사코드"] || "").toUpperCase();
+    const stBadge = (st.includes("지연") || isCancel) ? `<span class="badge-delay">${st}</span>`
                   : (st === "출발" || st === "도착") ? `<span class="badge-done">${st}</span>` : st;
     const etaStr = r["ATD/A"] ? "-" : fmtHHMM(r["ETD/A"]);
     const standVal = r["주기장"] || "-";
@@ -437,6 +568,7 @@ function hideStandMap() { document.getElementById("stand-tooltip").style.display
 
 function toggleRow(k, chk) {
   if (chk) SELECTED_KEYS.add(k); else SELECTED_KEYS.delete(k);
+  saveSelectedKeys();
   if (document.getElementById("f-selected").checked) {
     applyFilters();
     return;
@@ -446,6 +578,7 @@ function toggleRow(k, chk) {
 
 function toggleSelectAll(chk) {
   VIEW_RECORDS.forEach(r => chk ? SELECTED_KEYS.add(getRowKey(r)) : SELECTED_KEYS.delete(getRowKey(r)));
+  saveSelectedKeys();
   if (document.getElementById("f-selected").checked) {
     applyFilters();
     return;
@@ -455,6 +588,7 @@ function toggleSelectAll(chk) {
 
 function clearSelected() {
   SELECTED_KEYS.clear();
+  saveSelectedKeys();
   document.getElementById("f-selected").checked = false;
   document.getElementById("excel-status").style.display = "none";
   applyFilters();
@@ -473,10 +607,17 @@ function initHourSelects() {
 function setDefault6Hours() {
   const now = new Date();
   const pad = n => String(n).padStart(2, "0");
-  document.getElementById("f-from-d").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  document.getElementById("f-from-h").value = pad(now.getHours());
+  let fromD = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const end = new Date(now.getTime() + 6 * 60 * 60 * 1000);
-  document.getElementById("f-to-d").value = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`;
+  let toD = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`;
+  if (DATE_MIN && fromD < DATE_MIN) fromD = DATE_MIN;
+  if (DATE_MAX && fromD > DATE_MAX) fromD = DATE_MAX;
+  if (DATE_MIN && toD < DATE_MIN) toD = DATE_MIN;
+  if (DATE_MAX && toD > DATE_MAX) toD = DATE_MAX;
+
+  document.getElementById("f-from-d").value = fromD;
+  document.getElementById("f-from-h").value = pad(now.getHours());
+  document.getElementById("f-to-d").value = toD;
   document.getElementById("f-to-h").value = pad(end.getHours());
 }
 
@@ -716,10 +857,10 @@ async function applyExcelSheet(sheetName) {
   let fromDH = `${detectedDate} 00`;
   let toDH = `${detectedDate} 23`;
 
-  const matchedHours = matched.map(r => fmtHHMM(r["STD/A"]).slice(0, 2)).filter(h => /^\d{2}$/.test(h)).sort();
-  if (matchedHours.length) {
-    fromDH = `${detectedDate} ${matchedHours[0]}`;
-    toDH = `${detectedDate} ${matchedHours[matchedHours.length - 1]}`;
+  const matchedDHs = matched.map(r => getEffectiveDateTime(r).dh).filter(Boolean).sort();
+  if (matchedDHs.length) {
+    fromDH = matchedDHs[0];
+    toDH = matchedDHs[matchedDHs.length - 1];
   } else if (rawHours.length) {
     rawHours.sort();
     fromDH = `${detectedDate} ${rawHours[0]}`;
@@ -729,6 +870,7 @@ async function applyExcelSheet(sheetName) {
   ["f-airline", "f-kw", "f-stand"].forEach(id => document.getElementById(id).value = "");
   ["f-io", "f-type", "f-term"].forEach(id => document.getElementById(id).value = "전체");
   document.getElementById("f-changed").checked = false;
+  document.getElementById("f-cancel").checked = false;
   document.getElementById("f-cs").checked = hasCsMatch;
 
   document.getElementById("f-from-d").value = fromDH.slice(0, 10);
@@ -738,6 +880,7 @@ async function applyExcelSheet(sheetName) {
 
   SELECTED_KEYS.clear();
   matched.forEach(r => SELECTED_KEYS.add(getRowKey(r)));
+  saveSelectedKeys();
   document.getElementById("f-selected").checked = matched.length > 0;
 
   const statusEl = document.getElementById("excel-status");
@@ -775,10 +918,7 @@ function downloadMyJobCSV() {
     alert("내보낼 항공편이 없습니다.");
     return;
   }
-  targetList.sort((a, b) => {
-    const d = (a["일자코드"] || "").localeCompare(b["일자코드"] || "");
-    return d !== 0 ? d : (a["STD/A"] || "99:99").localeCompare(b["STD/A"] || "99:99");
-  });
+  targetList.sort((a, b) => getEffectiveDateTime(a).sortKey.localeCompare(getEffectiveDateTime(b).sortKey));
   const seen = new Set();
   const lines = ["날짜,편명"];
   targetList.forEach(r => {
@@ -801,6 +941,7 @@ function downloadMyJobCSV() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  loadSelectedKeys();
   initHourSelects();
   setDefault6Hours();
   fetchDB();
