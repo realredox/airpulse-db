@@ -6,53 +6,133 @@
   <title>AirPulse - 인천공항 출도착 현황</title>
   <style>
     * { box-sizing: border-box; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
-    body { margin: 0; background: #f1f5f9; color: #1e293b; }
-    header { background: #00205b; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    header h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; }
-    .live-badge { background: #16a34a; color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 12px; font-weight: bold; }
-    .sync-box { font-size: 13px; color: #cbd5e1; }
-    .panel { background: #fff; margin: 14px auto; max-width: 1540px; padding: 14px 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    body { margin: 0; background: #f4f1e8; color: #363932; }
+
+    /* 지브리 파스텔 헤더 (포레스트 세이지) */
+    header { background: #3b5954; color: #fbf9f2; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 3px solid #2e4642; }
+    header h1 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 8px; letter-spacing: -0.2px; }
+    .live-badge { background: #73a378; color: #fbf9f2; font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: bold; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .alarm-ctrl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-hdr { background: rgba(251,249,242,0.14); color: #fbf9f2; border: 1px solid rgba(251,249,242,0.28); padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: bold; cursor: pointer; transition: all 0.15s; }
+    .btn-hdr:hover { background: rgba(251,249,242,0.24); }
+    .btn-hdr.active { background: #66947c; border-color: #84b39a; color: #fff; }
+    .btn-hdr.off { background: #52635e; border-color: #6b7d77; color: #cfd8d3; }
+    .btn-hdr.warn { background: #c58a54; border-color: #dca570; color: #fff; }
+    .alarm-cnt { background: #d67670; color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin-left: 3px; display: none; }
+    .sync-box { font-size: 12px; color: #dce4de; margin-left: 4px; }
+
+    /* 상단 컨트롤 패널 */
+    .panel { background: #fdfcf7; margin: 12px auto; max-width: 98%; padding: 12px 16px; border-radius: 12px; border: 1px solid #dfd9c7; box-shadow: 0 2px 8px rgba(72,66,50,0.06); }
+    .carrier-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #eae4d3; }
+    .seg-group { display: inline-flex; background: #efece0; padding: 3px; border-radius: 9px; gap: 3px; border: 1px solid #d9d2be; }
+    .seg-btn { border: none; background: transparent; color: #5b5e54; padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: bold; cursor: pointer; transition: all 0.12s; }
+    .seg-btn:hover { color: #3b5954; background: #e4dfd0; }
+    .seg-btn.active { background: #4b7068; color: #fbf9f2; box-shadow: 0 1px 3px rgba(50,60,55,0.18); }
+    .pair-hint { font-size: 12px; color: #6e7164; }
+
     .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
-    .field label { display: block; font-size: 12px; font-weight: bold; color: #475569; margin-bottom: 4px; }
-    .field input, .field select { width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: bold; color: #5c6157; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 6px 8px; border: 1px solid #d4cdb8; border-radius: 7px; font-size: 13px; background: #fffefb; color: #363932; }
+    .field input:focus, .field select:focus { outline: none; border-color: #6b8f84; }
     .airline-row { display: flex; gap: 4px; }
-    .btn { padding: 7px 12px; border: none; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; transition: transform 0.08s ease, filter 0.12s ease; }
-    .btn:hover { filter: brightness(1.08); }
-    .btn:active { transform: scale(0.95); filter: brightness(0.9); }
-    .btn-primary { background: #00205b; color: #fff; }
-    .btn-secondary { background: #e2e8f0; color: #1e293b; }
-    .btn-success { background: #0d9488; color: #fff; }
-    .btn-outline { background: #fff; border: 1px solid #94a3b8; color: #1e293b; padding: 5px 9px; }
-    .action-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
-    .checks { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: bold; }
-    .stand-summary { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
-    .stand-chip { background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: bold; cursor: pointer; }
-    .stand-chip:hover, .stand-chip.active { background: #00205b; color: #fff; border-color: #00205b; }
-    .table-wrap { max-width: 1540px; max-height: 72vh; margin: 0 auto 20px; background: #fff; border-radius: 10px; overflow: auto; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
-    th { background: #00205b; color: #fff; padding: 10px 7px; text-align: center; position: sticky; top: 0; z-index: 10; }
-    td { padding: 7px 7px; border-bottom: 1px solid #e2e8f0; text-align: center; }
-    tr.row-in { background: #f0f9ff; }
-    tr.row-out { background: #fffbeb; }
-    tr.row-cancel { background: #fef2f2 !important; }
-    tr.row-changed { outline: 2px solid #f97316; outline-offset: -2px; }
-    .badge-chg { background: #f97316; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
-    .badge-stand { background: #00205b; color: #fff; padding: 2px 7px; border-radius: 4px; font-weight: bold; cursor: help; display: inline-block; }
-    .badge-delay { background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
-    .badge-done { background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
-    #stand-tooltip { display: none; position: fixed; z-index: 2000; background: #0f172a; color: #fff; padding: 12px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.3); width: 270px; pointer-events: none; }
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1500; }
-    .modal { background: #fff; width: 92%; max-width: 520px; max-height: 85vh; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; }
-    .al-list { overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 12px 0; padding: 6px; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .btn { padding: 7px 12px; border: none; border-radius: 7px; font-size: 13px; font-weight: bold; cursor: pointer; transition: transform 0.08s ease, filter 0.12s ease; }
+    .btn:hover { filter: brightness(0.96); }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: #4b7068; color: #fbf9f2; }
+    .btn-secondary { background: #e7e2d3; color: #44473e; }
+    .btn-success { background: #66947c; color: #fbf9f2; }
+    .btn-warm { background: #d49b6a; color: #fff; }
+    .btn-outline { background: #fffefb; border: 1px solid #c5bea7; color: #494d43; padding: 5px 9px; }
+
+    .action-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eae4d3; }
+    .checks { display: flex; gap: 11px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: bold; color: #494d43; }
+    .remain-pill { background: #e8f1eb; color: #2f5c43; border: 1px solid #bdd4c4; padding: 3px 9px; border-radius: 14px; font-size: 12px; font-weight: bold; display: none; }
+
+    .stand-summary { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #dbd4c1; }
+    .stand-chip { background: #f2efe4; border: 1px solid #cfc7b2; color: #4a544d; padding: 3px 9px; border-radius: 16px; font-size: 12px; font-weight: bold; cursor: pointer; transition: all 0.12s; }
+    .stand-chip:hover, .stand-chip.active { background: #5a8278; color: #fbf9f2; border-color: #5a8278; }
+
+    /* 테이블 영역 */
+    .table-wrap { position: relative; max-width: 98%; max-height: 70vh; margin: 0 auto 20px; background: #fdfcf7; border-radius: 12px; border: 1px solid #dfd9c7; overflow: auto; box-shadow: 0 2px 8px rgba(72,66,50,0.06); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    thead { position: sticky; top: 0; z-index: 10; }
+    th { background: #4b7068; color: #fbf9f2; padding: 7px 4px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.2); }
+    tr.th-group th { padding: 6px 8px; font-size: 13px; letter-spacing: 0.4px; }
+    th.th-in-banner { background: #64899e; border-right: 3px solid #6b685c; }
+    th.th-out-banner { background: #b88a64; }
+    th.th-in-col { background: #7498ad; }
+    th.th-out-col { background: #c29671; }
+    th.split-div, td.split-div { border-right: 3px solid #8c8779 !important; }
+
+    td { padding: 6px 4px; border-bottom: 1px solid #ebe6d7; text-align: center; color: #363932; }
+    td.cell-in { background: #f2f7f9; }
+    td.cell-out { background: #fcf7ee; }
+    td.cell-cancel { background: #faeaea !important; }
+    td.cell-changed { box-shadow: inset 0 2px 0 #dfa06e, inset 0 -2px 0 #dfa06e; }
+    td.cell-ghost { background: #f2efe6 !important; color: #9a988d !important; opacity: 0.72; }
+    td.cell-ghost strong { color: #757369; }
+    td.cell-empty { background: #f8f6ef; color: #c7c2b4; font-size: 11px; }
+
+    /* 현재 시각 기준선 */
+    tr.now-divider td { background: #eef4ec !important; color: #3c664e; font-weight: bold; font-size: 11px; padding: 4px 8px; border-top: 2px dashed #7ba386; border-bottom: 2px dashed #7ba386; letter-spacing: 0.3px; }
+
+    /* 파스텔 배지 */
+    .badge-chg { background: #e39a68; color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 4px; margin-left: 3px; }
+    .badge-short { background: #f7dfd4; color: #9c4a35; border: 1px solid #e7bfb0; font-size: 10px; padding: 0 4px; border-radius: 4px; margin-left: 3px; font-weight: bold; }
+    .diff-prev { font-size: 10px; color: #b56c3b; font-weight: normal; margin-left: 2px; }
+    .badge-ghost { font-size: 10px; color: #757369; background: #e5e1d4; padding: 1px 4px; border-radius: 4px; }
+    .badge-delay { background: #f6dada; color: #964242; padding: 2px 6px; border-radius: 5px; font-weight: bold; }
+    .badge-done { background: #dceee0; color: #2f6947; padding: 2px 6px; border-radius: 5px; font-weight: bold; }
+    .badge-board { background: #f9ebd0; color: #8c5f21; padding: 2px 6px; border-radius: 5px; font-weight: bold; }
+
+    .time-est { color: #4c7894; font-weight: bold; }
+    .time-act { color: #3f7a62; font-weight: bold; }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(45,52,48,0.45); justify-content: center; align-items: center; z-index: 1500; }
+    .modal { background: #fdfcf7; width: 92%; max-width: 560px; max-height: 85vh; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; border: 1px solid #d9d2be; }
+    .al-list { overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 12px 0; padding: 8px; border: 1px solid #e5e0cf; border-radius: 8px; background: #fffefb; }
+
+    #toast-container { position: fixed; right: 18px; bottom: 18px; z-index: 2500; display: flex; flex-direction: column; gap: 10px; max-width: 360px; width: calc(100% - 36px); pointer-events: none; }
+    .toast { pointer-events: auto; background: #3b544f; color: #fbf9f2; border-left: 5px solid #8ac294; border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 22px rgba(45,50,45,0.25); animation: slideIn 0.22s ease-out; }
+    .toast.out { border-left-color: #e0a96d; }
+    .toast.stand { border-left-color: #8cb8d0; }
+    .toast.copy { border-left-color: #b7c99c; padding: 9px 12px; }
+    .toast-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold; margin-bottom: 3px; }
+    .toast-body { font-size: 12.5px; color: #e8ece7; line-height: 1.45; }
+    .toast-close { background: none; border: none; color: #cfd8d3; cursor: pointer; font-size: 15px; padding: 0 2px; }
+    @keyframes slideIn { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    .alarm-log-list { overflow-y: auto; margin: 12px 0; border: 1px solid #e5e0cf; border-radius: 8px; max-height: 55vh; background: #fffefb; }
+    .alarm-log-item { padding: 10px 12px; border-bottom: 1px solid #f0ece0; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+    .alarm-log-item:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
 <header>
-  <h1>✈ AirPulse - 인천공항 출도착 현황 <span class="live-badge">LIVE 30s</span></h1>
-  <div class="sync-box" id="sync-status">📡 실시간 서버 연결 중...</div>
+  <h1>✈ AirPulse - 인천공항 출도착 현황 <span class="live-badge">LIVE</span></h1>
+  <div class="header-right">
+    <div class="alarm-ctrl">
+      <button class="btn-hdr active" id="btn-alarm-toggle" onclick="toggleAlarmEnabled()" title="선택한 MY JOB 항공편 알람 (IN/B 도착, OUT/B 탑승마감, 주기장 변경)">🔔 알람 ON</button>
+      <button class="btn-hdr active" id="btn-tts-toggle" onclick="toggleTtsEnabled()" title="한국어 음성 안내 (TTS)">🔊 음성 ON</button>
+      <button class="btn-hdr" id="btn-notif-perm" onclick="requestNotifPermission()" title="PC/모바일 데스크톱 알림 권한">🖥 알림허용</button>
+      <button class="btn-hdr off" id="btn-wakelock" onclick="toggleWakeLock()" title="현장 PC/태블릿 화면 꺼짐 방지">☀ 화면유지 OFF</button>
+      <button class="btn-hdr" onclick="openAlarmModal()">📜 이력 <span class="alarm-cnt" id="alarm-badge">0</span></button>
+    </div>
+    <div class="sync-box" id="sync-status">📡 실시간 서버 연결 중...</div>
+  </div>
 </header>
 
 <div class="panel">
+  <div class="carrier-bar">
+    <div class="seg-group" id="carrier-seg">
+      <button class="seg-btn" data-cg="all" onclick="setCarrierGroup('all')">전체 <span id="cg-cnt-all"></span></button>
+      <button class="seg-btn" data-cg="domestic" onclick="setCarrierGroup('domestic')">국내 항공사 <span id="cg-cnt-dom"></span></button>
+      <button class="seg-btn active" data-cg="foreign" onclick="setCarrierGroup('foreign')">외항사 <span id="cg-cnt-for"></span></button>
+    </div>
+    <div class="pair-hint">💡 등록기호 자동 매칭(전일·익일 연결편 흐림 표시) · 편명 커서: 항공사명 · <strong>행 더블클릭: 보고용 1줄 복사</strong></div>
+  </div>
+
   <div class="filter-grid">
     <div class="field" style="min-width:210px;">
       <label>From (시작 날짜·시간)</label>
@@ -71,16 +151,16 @@
     <div class="field">
       <label>항공사 코드</label>
       <div class="airline-row">
-        <input type="text" id="f-airline" placeholder="예: KE, OZ" oninput="applyFilters()">
+        <input type="text" id="f-airline" placeholder="예: KE, 7C" oninput="applyFilters()">
         <button class="btn btn-outline" onclick="openAirlineModal()">☑</button>
       </div>
     </div>
     <div class="field">
       <label>출/도착 구분</label>
       <select id="f-io" onchange="applyFilters()">
-        <option value="전체">전체</option>
-        <option value="INBOUND">IN/B (도착)</option>
-        <option value="OUTBOUND">OUT/B (출발)</option>
+        <option value="전체">전체 (좌우 분할)</option>
+        <option value="INBOUND">IN/B (도착만 넓게)</option>
+        <option value="OUTBOUND">OUT/B (출발만 넓게)</option>
       </select>
     </div>
     <div class="field">
@@ -116,49 +196,44 @@
       </div>
     </div>
 
-    <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+    <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
       <div class="checks">
         <label><input type="checkbox" id="f-cs" onchange="applyFilters()"> 코드쉐어 포함</label>
-        <label style="color:#ea580c;"><input type="checkbox" id="f-changed" onchange="applyFilters()"> 방금변경만</label>
-        <label style="color:#dc2626;"><input type="checkbox" id="f-cancel" onchange="applyFilters()"> 결항만</label>
-        <label style="color:#0d9488;"><input type="checkbox" id="f-selected" onchange="applyFilters()"> 선택만 보기</label>
+        <label style="color:#b86c34;"><input type="checkbox" id="f-changed" onchange="applyFilters()"> 방금변경만</label>
+        <label style="color:#a84e4e;"><input type="checkbox" id="f-cancel" onchange="applyFilters()"> 결항만</label>
+        <label style="color:#3f7a62;"><input type="checkbox" id="f-selected" onchange="applyFilters()"> 선택만 보기</label>
         <button class="btn btn-outline" id="btn-clear-sel" style="font-size:12px;padding:3px 8px;display:none;" onclick="clearSelected()">선택해제</button>
-        <span id="result-count" style="color:#00205b;">조회: 0편</span>
+        <span id="result-count" style="color:#3b5954;">조회: 0편</span>
+        <span class="remain-pill" id="myjob-remain"></span>
       </div>
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
         <input type="file" id="excel-input" accept=".xlsx,.xlsm" style="display:none;" onchange="handleExcelUpload(event)">
         <button class="btn btn-primary" onclick="document.getElementById('excel-input').click()">📂 엑셀 불러오기</button>
-        <select id="excel-sheet-sel" style="display:none; padding:6px 8px; border:1px solid #94a3b8; border-radius:6px; font-size:12px; font-weight:bold;" onchange="applyExcelSheet(this.value)"></select>
+        <select id="excel-sheet-sel" style="display:none; padding:6px 8px; border:1px solid #c5bea7; border-radius:7px; font-size:12px; font-weight:bold; background:#fffefb;" onchange="applyExcelSheet(this.value)"></select>
         <button class="btn btn-success" onclick="downloadMyJobCSV()">📱 MY JOB CSV</button>
+        <button class="btn btn-warm" onclick="jumpToCurrentTime()" title="표 스크롤을 현재 시각 위치로 이동">📍 현재시간</button>
         <button class="btn btn-secondary" onclick="resetFilters()">🔄 전체 초기화</button>
       </div>
     </div>
   </div>
-  <div id="excel-status" style="display:none; margin-top:8px; font-size:12px; font-weight:bold; color:#00205b; background:#eff6ff; border:1px solid #bfdbfe; padding:6px 10px; border-radius:6px;"></div>
+  <div id="excel-status" style="display:none; margin-top:8px; font-size:12px; font-weight:bold; color:#3b5954; background:#eef4f0; border:1px solid #c2d4c8; padding:6px 10px; border-radius:7px;"></div>
   <div class="stand-summary" id="term-summary"></div>
   <div class="stand-summary" id="stand-summary"></div>
 </div>
 
-<div class="table-wrap">
+<div class="table-wrap" id="table-wrap">
   <table>
-    <thead>
-      <tr>
-        <th><input type="checkbox" id="chk-all" onchange="toggleSelectAll(this.checked)"></th>
-        <th>일자</th><th>항공사</th><th>편명</th><th>구분</th><th>유형</th>
-        <th>구역</th><th>주기장</th><th>등록기호</th><th>기종</th><th>출발</th><th>도착</th>
-        <th>STD/A</th><th>ETD/A</th><th>ATD/A</th><th>현황</th>
-      </tr>
-    </thead>
-    <tbody id="tbody"><tr><td colspan="16" style="padding:30px;">데이터 수신 중...</td></tr></tbody>
+    <thead id="thead"></thead>
+    <tbody id="tbody"><tr><td colspan="22" style="padding:30px;">데이터 수신 중...</td></tr></tbody>
   </table>
 </div>
 
-<footer style="max-width:1540px;margin:0 auto 24px;padding:10px 16px;text-align:center;font-size:12px;color:#64748b;line-height:1.6;">
-  데이터 출처: 공공데이터포털(<a href="https://www.data.go.kr" target="_blank" style="color:#475569;">www.data.go.kr</a>) · 인천국제공항공사 운항정보<br>
+<footer style="max-width:98%;margin:0 auto 24px;padding:10px 16px;text-align:center;font-size:12px;color:#737568;line-height:1.6;">
+  데이터 출처: 공공데이터포털(<a href="https://www.data.go.kr" target="_blank" style="color:#5c6157;">www.data.go.kr</a>) · 인천국제공항공사 운항정보<br>
   본 웹페이지는 인천국제공항공사 및 정부 기관을 대표하거나 제휴한 공식 서비스가 아니며, 현장 업무 참고용 정보를 제공합니다.
 </footer>
 
-<div id="stand-tooltip"></div>
+<div id="toast-container"></div>
 
 <div class="modal-bg" id="al-modal">
   <div class="modal">
@@ -177,17 +252,65 @@
     </div>
   </div>
 </div>
+
+<div class="modal-bg" id="alarm-modal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>🔔 알람 이력 (IN/B 도착 · OUT/B 탑승마감 · 주기장 변경)</strong>
+      <button class="btn btn-outline" onclick="closeAlarmModal()">✕</button>
+    </div>
+    <div class="alarm-log-list" id="alarm-log-list"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:12px;color:#6e7164;">체크박스로 선택한 MY JOB 항공편만 감시합니다.</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" onclick="clearAlarmHistory()">이력 비우기</button>
+        <button class="btn btn-primary" onclick="closeAlarmModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 const DB_URL = "https://storage.googleapis.com/airpulse-icn-data-2026/flight_db.json";
 const SEL_STORAGE_KEY = "airpulse_selected_keys";
+const ALARM_CFG_KEY = "airpulse_alarm_cfg";
+const ALARM_LOG_KEY = "airpulse_alarm_logs";
+const ALARM_FIRED_KEY = "airpulse_alarm_fired";
+
+// 국내 항공사 코드 (OZ 제외)
+const DOMESTIC_AIRLINES = new Set(["KE", "LJ", "7C", "TW", "ZE", "BX", "RS", "YP", "RF", "WE", "KJ", "XU"]);
 
 let ALL_RECORDS = [];
+let RECORD_BY_KEY = new Map();
 let VIEW_RECORDS = [];
+let DISPLAY_ROWS = [];
+let PARTNER_MAP = new Map();
 let SELECTED_KEYS = new Set();
-let RENDER_LIMIT = 300;
+let RENDER_LIMIT = 400;
 let LOADED_XLSX = null;
 let DATE_MIN = "";
 let DATE_MAX = "";
+let CARRIER_GROUP = "foreign";
+let NEED_SCROLL_TO_NOW = true;
+
+// 알람 및 실시간 변경 추적
+let IS_FIRST_FETCH = true;
+let PREV_SNAPSHOT = new Map();
+let DIFF_MAP = new Map();
+let FIRED_ALARMS = new Set();
+let ALARM_HISTORY = [];
+let ALARM_CFG = { enabled: true, tts: true };
+let WAKE_LOCK = null;
+let WAKE_WANTED = false;
+
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function loadSelectedKeys() {
   try {
@@ -205,23 +328,77 @@ function saveSelectedKeys() {
   } catch (_) {}
 }
 
+function loadAlarmState() {
+  try {
+    const cfg = localStorage.getItem(ALARM_CFG_KEY);
+    if (cfg) ALARM_CFG = { enabled: true, tts: true, ...JSON.parse(cfg) };
+    const logs = localStorage.getItem(ALARM_LOG_KEY);
+    if (logs) {
+      const arr = JSON.parse(logs);
+      if (Array.isArray(arr)) ALARM_HISTORY = arr;
+    }
+    const fired = localStorage.getItem(ALARM_FIRED_KEY);
+    if (fired) {
+      const arr = JSON.parse(fired);
+      if (Array.isArray(arr)) FIRED_ALARMS = new Set(arr);
+    }
+  } catch (_) {}
+  updateAlarmUI();
+}
+
+function saveAlarmCfg() {
+  try { localStorage.setItem(ALARM_CFG_KEY, JSON.stringify(ALARM_CFG)); } catch (_) {}
+}
+
+function saveAlarmLogs() {
+  try { localStorage.setItem(ALARM_LOG_KEY, JSON.stringify(ALARM_HISTORY.slice(0, 100))); } catch (_) {}
+}
+
+function saveFiredAlarms() {
+  try { localStorage.setItem(ALARM_FIRED_KEY, JSON.stringify([...FIRED_ALARMS].slice(-500))); } catch (_) {}
+}
+
 function fmtHHMM(t) {
   const s = String(t || "").trim();
   return s.length >= 5 ? s.slice(0, 5) : (s || "-");
 }
 
+function normStatus(st) {
+  return String(st || "").replace(/\s+/g, "").trim();
+}
+
 function getRowKey(r) {
   const ymd = r["일자코드"] || "";
   const flt = String(r["편명"] || "").trim().toUpperCase();
-  if (ymd.length === 8) return `${ymd}:${flt}`;
+  const io = r["구분"] === "OUTBOUND" ? "OUT" : "IN";
+  if (ymd.length === 8) return `${ymd}:${io}:${flt}`;
   const dd = ymd.length >= 8 ? ymd.slice(6, 8) : "00";
-  return `${dd}:${flt}`;
+  return `${dd}:${io}:${flt}`;
 }
 
 function normalizeFlt(f) {
   const s = String(f || "").trim().toUpperCase();
   const m = s.match(/^([A-Z0-9]{2})0+(\d+[A-Z]?)$/);
   return m ? `${m[1]}${m[2]}` : s;
+}
+
+function isDomesticCarrier(r) {
+  const code = String(r["항공사코드"] || "").trim().toUpperCase();
+  return DOMESTIC_AIRLINES.has(code);
+}
+
+function matchCarrierGroup(r, cg = CARRIER_GROUP) {
+  if (cg === "all") return true;
+  if (cg === "domestic") return isDomesticCarrier(r);
+  return !isDomesticCarrier(r);
+}
+
+function setCarrierGroup(cg, refilter = true) {
+  CARRIER_GROUP = cg;
+  document.querySelectorAll("#carrier-seg .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.cg === cg);
+  });
+  if (refilter) applyFilters();
 }
 
 function getStandZone(r) {
@@ -256,7 +433,6 @@ function shiftYmd(ymd, days) {
   return `${yy}${mm}${dd}`;
 }
 
-// 실제 조업 기준 시각 계산: ATD/A > ETD/A > STD/A (자정 넘김 보정 포함)
 function getEffectiveDateTime(r) {
   const baseYmd = String(r["일자코드"] || "").trim();
   const std = fmtHHMM(r["STD/A"]);
@@ -281,7 +457,79 @@ function getEffectiveDateTime(r) {
     ? `${effYmd.slice(0, 4)}-${effYmd.slice(4, 6)}-${effYmd.slice(6, 8)} ${hh}`
     : "";
   const sortKey = `${effYmd || "99999999"} ${eff === "-" ? "99:99" : eff}`;
-  return { ymd: effYmd, hhmm: eff, dh, sortKey };
+
+  let epochMin = -1;
+  if (effYmd.length === 8 && eff !== "-") {
+    const y = parseInt(effYmd.slice(0, 4), 10);
+    const m = parseInt(effYmd.slice(4, 6), 10);
+    const d = parseInt(effYmd.slice(6, 8), 10);
+    const mins = parseMins(eff);
+    if (mins >= 0) epochMin = Math.floor(Date.UTC(y, m - 1, d) / 60000) + mins;
+  }
+  return { ymd: effYmd, hhmm: eff, dh, sortKey, epochMin };
+}
+
+function compareFlightTime(a, b) {
+  const ta = getEffectiveDateTime(a).sortKey;
+  const tb = getEffectiveDateTime(b).sortKey;
+  if (ta !== tb) return ta.localeCompare(tb);
+  const sa = fmtHHMM(a["STD/A"]);
+  const sb = fmtHHMM(b["STD/A"]);
+  if (sa !== sb) return sa.localeCompare(sb);
+  return String(a["편명"] || "").localeCompare(String(b["편명"] || ""));
+}
+
+function getRowSortTuple(r) {
+  return {
+    sortKey: getEffectiveDateTime(r).sortKey,
+    std: fmtHHMM(r["STD/A"]),
+    flt: String(r["편명"] || "")
+  };
+}
+
+function compareSortTuples(a, b) {
+  if (a.sortKey !== b.sortKey) return a.sortKey.localeCompare(b.sortKey);
+  if (a.std !== b.std) return a.std.localeCompare(b.std);
+  return a.flt.localeCompare(b.flt);
+}
+
+function buildPartnerMap(incCS) {
+  const map = new Map();
+  const byReg = new Map();
+
+  for (const r of ALL_RECORDS) {
+    if (!incCS && r._is_cs) continue;
+    if (normStatus(r["현황"]).includes("결항")) continue;
+    const reg = String(r["등록기호"] || "").trim().toUpperCase();
+    if (!reg || reg === "-" || reg === "미배정") continue;
+    if (!byReg.has(reg)) byReg.set(reg, []);
+    byReg.get(reg).push(r);
+  }
+
+  for (const list of byReg.values()) {
+    list.sort((a, b) => {
+      const c = compareFlightTime(a, b);
+      if (c !== 0) return c;
+      if (a["구분"] === b["구분"]) return 0;
+      return a["구분"] === "INBOUND" ? -1 : 1;
+    });
+
+    let pendingIn = null;
+    for (const r of list) {
+      if (r["구분"] === "INBOUND") {
+        pendingIn = r;
+      } else if (r["구분"] === "OUTBOUND" && pendingIn) {
+        const inMin = getEffectiveDateTime(pendingIn).epochMin;
+        const outMin = getEffectiveDateTime(r).epochMin;
+        if (inMin < 0 || outMin < 0 || (outMin - inMin <= 48 * 60 && outMin - inMin >= -15)) {
+          map.set(getRowKey(pendingIn), r);
+          map.set(getRowKey(r), pendingIn);
+          pendingIn = null;
+        }
+      }
+    }
+  }
+  return map;
 }
 
 function matchKw(r, fKw) {
@@ -348,18 +596,343 @@ function updateDateLimits() {
   if (toEl.value && toEl.value > DATE_MAX) toEl.value = DATE_MAX;
 }
 
+function trackChangesAndAlarms(records) {
+  const nowTs = Date.now();
+
+  if (IS_FIRST_FETCH) {
+    records.forEach(r => {
+      PREV_SNAPSHOT.set(getRowKey(r), {
+        status: normStatus(r["현황"]),
+        stand: String(r["주기장"] || "").trim(),
+        etd: fmtHHMM(r["ETD/A"])
+      });
+    });
+    IS_FIRST_FETCH = false;
+    return;
+  }
+
+  for (const [k, d] of [...DIFF_MAP.entries()]) {
+    if (nowTs - d.ts > 20 * 60 * 1000) DIFF_MAP.delete(k);
+  }
+
+  const triggered = [];
+  for (const r of records) {
+    const key = getRowKey(r);
+    const curStatus = normStatus(r["현황"]);
+    const curStand = String(r["주기장"] || "").trim();
+    const curEtd = fmtHHMM(r["ETD/A"]);
+    const prev = PREV_SNAPSHOT.get(key);
+
+    PREV_SNAPSHOT.set(key, { status: curStatus, stand: curStand, etd: curEtd });
+    if (!prev) continue;
+
+    const diffEntry = DIFF_MAP.get(key) || { ts: nowTs };
+    let hasVisualDiff = false;
+    if (prev.stand && curStand && prev.stand !== curStand) {
+      diffEntry.prevStand = prev.stand;
+      diffEntry.ts = nowTs;
+      hasVisualDiff = true;
+    }
+    if (prev.etd !== "-" && curEtd !== "-" && prev.etd !== curEtd) {
+      diffEntry.prevEtd = prev.etd;
+      diffEntry.ts = nowTs;
+      hasVisualDiff = true;
+    }
+    if (hasVisualDiff) DIFF_MAP.set(key, diffEntry);
+
+    if (!SELECTED_KEYS.has(key)) continue;
+
+    const io = r["구분"];
+    if (io === "INBOUND" && prev.status !== curStatus && curStatus === "도착") {
+      const fireId = `${key}:도착`;
+      if (!FIRED_ALARMS.has(fireId)) {
+        FIRED_ALARMS.add(fireId);
+        triggered.push({ r, type: "도착", io });
+      }
+    } else if (io === "OUTBOUND" && prev.status !== curStatus && curStatus === "탑승마감") {
+      const fireId = `${key}:탑승마감`;
+      if (!FIRED_ALARMS.has(fireId)) {
+        FIRED_ALARMS.add(fireId);
+        triggered.push({ r, type: "탑승마감", io });
+      }
+    }
+
+    if (prev.stand && curStand && prev.stand !== curStand) {
+      const fireId = `${key}:주기장:${prev.stand}->${curStand}`;
+      if (!FIRED_ALARMS.has(fireId)) {
+        FIRED_ALARMS.add(fireId);
+        triggered.push({ r, type: "주기장변경", io, prevStand: prev.stand, curStand });
+      }
+    }
+  }
+
+  if (triggered.length) {
+    saveFiredAlarms();
+    triggered.forEach(item => fireAlarm(item.r, item.type, item.io, item.prevStand, item.curStand));
+  }
+}
+
+function fireAlarm(r, type, io, prevStand = "", curStand = "") {
+  const flt = String(r["편명"] || "").trim().toUpperCase();
+  const airlineName = String(r["항공사명"] || "").trim();
+  const stand = String(r["주기장"] || "").trim();
+  const standNum = stand && stand !== "-" ? stand : "";
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+  const ioLabel = io === "INBOUND" ? "IN/B" : "OUT/B";
+  const standText = standNum ? `${standNum}번 주기장` : "주기장 미배정";
+
+  let msgBody = "";
+  let ttsText = "";
+  if (type === "주기장변경") {
+    msgBody = `${airlineName ? airlineName + " " : ""}${flt}편 주기장 변경: ${prevStand}번 → ${curStand}번`;
+    ttsText = `${airlineName ? airlineName + " " : ""}${flt}편, 주기장이 ${prevStand}번에서 ${curStand}번으로 변경되었습니다.`;
+  } else {
+    msgBody = `${airlineName ? airlineName + " " : ""}${flt}편 (${standText}) ${type === "도착" ? "도착했습니다." : "탑승 마감되었습니다."}`;
+    ttsText = `${airlineName ? airlineName + " " : ""}${flt}편, ${standNum ? standNum + "번 주기장 " : ""}${type === "도착" ? "도착했습니다." : "탑승 마감되었습니다."}`;
+  }
+
+  const title = `${ioLabel} ${flt} ${type}`;
+  ALARM_HISTORY.unshift({ time: timeStr, io: ioLabel, flt, stand: standNum || "-", type, body: msgBody });
+  if (ALARM_HISTORY.length > 100) ALARM_HISTORY = ALARM_HISTORY.slice(0, 100);
+  saveAlarmLogs();
+  updateAlarmUI();
+
+  if (!ALARM_CFG.enabled) return;
+
+  const toastKind = type === "주기장변경" ? "stand" : (io === "OUTBOUND" ? "out" : "in");
+  showToast(title, msgBody, toastKind);
+
+  if (ALARM_CFG.tts && "speechSynthesis" in window) {
+    try {
+      const utter = new SpeechSynthesisUtterance(ttsText);
+      utter.lang = "ko-KR";
+      utter.rate = 1.0;
+      window.speechSynthesis.speak(utter);
+    } catch (_) {}
+  }
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      const notif = new Notification(`✈ ${title}`, {
+        body: msgBody,
+        tag: `${getRowKey(r)}:${type}:${curStand || ""}`
+      });
+      notif.onclick = () => { window.focus(); notif.close(); };
+    } catch (_) {}
+  }
+}
+
+function showToast(title, body, kind = "in", duration = 10000) {
+  const wrap = document.getElementById("toast-container");
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  const icon = kind === "copy" ? "📋" : (kind === "stand" ? "🔄" : (kind === "out" ? "🛫" : "🛬"));
+  el.innerHTML = `<div class="toast-head"><span>${icon} ${escHtml(title)}</span><button class="toast-close" onclick="this.closest('.toast').remove()">✕</button></div>
+    <div class="toast-body">${escHtml(body)}</div>`;
+  wrap.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, duration);
+}
+
+function toggleAlarmEnabled() {
+  ALARM_CFG.enabled = !ALARM_CFG.enabled;
+  saveAlarmCfg();
+  updateAlarmUI();
+}
+
+function toggleTtsEnabled() {
+  ALARM_CFG.tts = !ALARM_CFG.tts;
+  saveAlarmCfg();
+  updateAlarmUI();
+}
+
+async function requestNotifPermission() {
+  if (!("Notification" in window)) {
+    alert("이 브라우저는 데스크톱 알림을 지원하지 않습니다.");
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  updateAlarmUI();
+  if (perm === "granted") {
+    showToast("데스크톱 알림 활성화", "이제 다른 창이나 앱을 보고 있어도 알림이 표시됩니다.", "in", 5000);
+  } else if (perm === "denied") {
+    alert("브라우저 설정에서 알림 권한이 차단되어 있습니다. 주소창 왼쪽 아이콘에서 알림을 허용해 주세요.");
+  }
+}
+
+async function toggleWakeLock() {
+  if (!("wakeLock" in navigator)) {
+    alert("이 브라우저는 화면 꺼짐 방지 기능을 지원하지 않습니다.");
+    return;
+  }
+  if (WAKE_WANTED) {
+    WAKE_WANTED = false;
+    if (WAKE_LOCK) {
+      try { await WAKE_LOCK.release(); } catch (_) {}
+      WAKE_LOCK = null;
+    }
+    updateWakeLockUI();
+  } else {
+    WAKE_WANTED = true;
+    await acquireWakeLock();
+  }
+}
+
+async function acquireWakeLock() {
+  try {
+    WAKE_LOCK = await navigator.wakeLock.request("screen");
+    WAKE_LOCK.addEventListener("release", () => {
+      WAKE_LOCK = null;
+      updateWakeLockUI();
+    });
+    updateWakeLockUI();
+  } catch (e) {
+    WAKE_WANTED = false;
+    updateWakeLockUI();
+    alert("화면 꺼짐 방지를 활성화할 수 없습니다: " + (e.message || "브라우저 제한"));
+  }
+}
+
+function updateWakeLockUI() {
+  const btn = document.getElementById("btn-wakelock");
+  if (!btn) return;
+  const active = !!(WAKE_WANTED && WAKE_LOCK);
+  btn.textContent = active ? "☀ 화면유지 ON" : "☀ 화면유지 OFF";
+  btn.className = `btn-hdr ${active ? "active" : "off"}`;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && WAKE_WANTED && !WAKE_LOCK) {
+    acquireWakeLock();
+  }
+});
+
+function updateAlarmUI() {
+  const btnA = document.getElementById("btn-alarm-toggle");
+  const btnT = document.getElementById("btn-tts-toggle");
+  const btnN = document.getElementById("btn-notif-perm");
+  const badge = document.getElementById("alarm-badge");
+
+  if (btnA) {
+    btnA.textContent = ALARM_CFG.enabled ? "🔔 알람 ON" : "🔕 알람 OFF";
+    btnA.className = `btn-hdr ${ALARM_CFG.enabled ? "active" : "off"}`;
+  }
+  if (btnT) {
+    btnT.textContent = ALARM_CFG.tts ? "🔊 음성 ON" : "🔇 음성 OFF";
+    btnT.className = `btn-hdr ${ALARM_CFG.tts ? "active" : "off"}`;
+  }
+  if (btnN) {
+    if (!("Notification" in window)) {
+      btnN.style.display = "none";
+    } else if (Notification.permission === "granted") {
+      btnN.textContent = "🖥 데스크톱 ON";
+      btnN.className = "btn-hdr active";
+    } else if (Notification.permission === "denied") {
+      btnN.textContent = "🖥 알림차단됨";
+      btnN.className = "btn-hdr off";
+    } else {
+      btnN.textContent = "🖥 알림허용";
+      btnN.className = "btn-hdr warn";
+    }
+  }
+  if (badge) {
+    badge.textContent = ALARM_HISTORY.length;
+    badge.style.display = ALARM_HISTORY.length > 0 ? "inline-block" : "none";
+  }
+}
+
+function openAlarmModal() {
+  const listEl = document.getElementById("alarm-log-list");
+  if (!ALARM_HISTORY.length) {
+    listEl.innerHTML = '<div style="padding:28px;text-align:center;color:#737568;">아직 발생한 알람 이력이 없습니다.</div>';
+  } else {
+    listEl.innerHTML = ALARM_HISTORY.map(item =>
+      `<div class="alarm-log-item">
+        <div>
+          <span style="font-weight:bold;color:${item.io === "IN/B" ? "#4c7894" : "#9c6b43"};">[${escHtml(item.io)}]</span>
+          <strong>${escHtml(item.flt)}</strong> (${escHtml(item.type)}) · ${escHtml(item.body)}
+        </div>
+        <span style="color:#737568;font-size:12px;white-space:nowrap;">${escHtml(item.time)}</span>
+      </div>`
+    ).join("");
+  }
+  document.getElementById("alarm-modal").style.display = "flex";
+}
+
+function closeAlarmModal() { document.getElementById("alarm-modal").style.display = "none"; }
+
+function clearAlarmHistory() {
+  ALARM_HISTORY = [];
+  saveAlarmLogs();
+  updateAlarmUI();
+  openAlarmModal();
+}
+
+function copyFlightLine(ev, key) {
+  if (ev && ev.target && ev.target.tagName === "INPUT") return;
+  const r = RECORD_BY_KEY.get(key);
+  if (!r) return;
+
+  const isIn = r["구분"] === "INBOUND";
+  const ioTag = isIn ? "IN/B" : "OUT/B";
+  const flt = String(r["편명"] || "-").trim();
+  const stand = r["주기장"] ? `${r["주기장"]}번` : "미배정";
+  const reg = r["등록기호"] || "-";
+  const ac = r["기종"] || "-";
+  const port = isIn ? `${r["출발지"] || "-"} 출발` : `${r["도착지"] || "-"} 행`;
+
+  const std = fmtHHMM(r["STD/A"]);
+  const etd = fmtHHMM(r["ETD/A"]);
+  const atd = fmtHHMM(r["ATD/A"]);
+  const timeTxt = atd !== "-"
+    ? `${isIn ? "STA" : "STD"} ${std} / ${isIn ? "ATA" : "ATD"} ${atd}`
+    : (etd !== "-" ? `${isIn ? "STA" : "STD"} ${std} / ${isIn ? "ETA" : "ETD"} ${etd}` : `${isIn ? "STA" : "STD"} ${std}`);
+  const st = r["현황"] || "-";
+
+  const text = `[${ioTag}] ${flt} | ${stand} | ${reg} (${ac}) | ${port} | ${timeTxt} | ${st}`;
+  copyTextSafe(text);
+}
+
+async function copyTextSafe(text) {
+  let ok = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (_) {}
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (_) {}
+  }
+  if (ok) showToast("보고용 텍스트 복사 완료", text, "copy", 3500);
+}
+
 async function fetchDB(silent = false) {
   try {
     const res = await fetch(DB_URL + "?t=" + Date.now());
     const data = await res.json();
     ALL_RECORDS = data.records || [];
-    ALL_RECORDS.sort((a, b) => getEffectiveDateTime(a).sortKey.localeCompare(getEffectiveDateTime(b).sortKey));
+    ALL_RECORDS.sort(compareFlightTime);
+
+    RECORD_BY_KEY = new Map();
+    ALL_RECORDS.forEach(r => RECORD_BY_KEY.set(getRowKey(r), r));
 
     if (ALL_RECORDS.length && SELECTED_KEYS.size) {
-      const validKeys = new Set(ALL_RECORDS.map(getRowKey));
       let changed = false;
       for (const k of [...SELECTED_KEYS]) {
-        if (!validKeys.has(k)) {
+        if (!RECORD_BY_KEY.has(k)) {
           SELECTED_KEYS.delete(k);
           changed = true;
         }
@@ -367,9 +940,10 @@ async function fetchDB(silent = false) {
       if (changed) saveSelectedKeys();
     }
 
+    trackChangesAndAlarms(ALL_RECORDS);
     updateDateLimits();
     const timePart = (data.updated_at || "").split(" ").pop();
-    document.getElementById("sync-status").textContent = `📡 실시간 수집: ${fmtHHMM(timePart)} (30초 자동갱신)`;
+    document.getElementById("sync-status").textContent = `📡 실시간 수집: ${fmtHHMM(timePart)}`;
     applyFilters();
   } catch (e) {
     if (!silent) document.getElementById("sync-status").textContent = "⚠️ 데이터 수신 지연";
@@ -399,10 +973,10 @@ function applyFilters() {
   const onlyCancel = document.getElementById("f-cancel").checked;
   const onlySel = document.getElementById("f-selected").checked;
 
-  const coreRecords = ALL_RECORDS.filter(r => {
+  const baseWithoutCG = ALL_RECORDS.filter(r => {
     if (!incCS && r._is_cs) return false;
     if (onlyChg && !r._changed) return false;
-    if (onlyCancel && !String(r["현황"] || "").includes("결항")) return false;
+    if (onlyCancel && !normStatus(r["현황"]).includes("결항")) return false;
     if (onlySel && !SELECTED_KEYS.has(getRowKey(r))) return false;
     if (fAirlines.length && !fAirlines.includes((r["항공사코드"] || "").toUpperCase())) return false;
     if (fIO !== "전체" && r["구분"] !== fIO) return false;
@@ -412,20 +986,87 @@ function applyFilters() {
     const eff = getEffectiveDateTime(r);
     if (eff.dh) {
       if (fFromD && eff.dh < `${fFromD} ${fFromH || "00"}`) return false;
-      if (fToD && eff.dh > `${fToD} ${fToH || "23"}`) return false;
+      if (fToD && eff.dh > `${fToD} ${fToH || "24"}`) return false;
     }
     return true;
   });
 
   const matchTerm = r => fTerm === "전체" || getStandZone(r) === fTerm;
   const matchStandFn = r => matchStand(r, fStand);
+  const countScope = baseWithoutCG.filter(r => matchTerm(r) && matchStandFn(r));
+  const domCnt = countScope.filter(isDomesticCarrier).length;
+  const forCnt = countScope.length - domCnt;
+  document.getElementById("cg-cnt-all").textContent = `(${countScope.length})`;
+  document.getElementById("cg-cnt-dom").textContent = `(${domCnt})`;
+  document.getElementById("cg-cnt-for").textContent = `(${forCnt})`;
 
+  const coreRecords = baseWithoutCG.filter(r => matchCarrierGroup(r));
   const baseNoTerm = coreRecords.filter(matchStandFn);
   const baseNoStand = coreRecords.filter(matchTerm);
   VIEW_RECORDS = baseNoStand.filter(matchStandFn);
 
+  PARTNER_MAP = buildPartnerMap(incCS);
+  buildDisplayRows(fIO);
+
   renderStandSummary(baseNoTerm, fTerm, baseNoStand, fStand);
-  renderTable(true);
+  renderTable(true, fIO);
+}
+
+function buildDisplayRows(fIO) {
+  if (fIO === "INBOUND" || fIO === "OUTBOUND") {
+    DISPLAY_ROWS = [...VIEW_RECORDS].sort(compareFlightTime);
+    return;
+  }
+
+  const viewKeySet = new Set(VIEW_RECORDS.map(getRowKey));
+  const consumedKeys = new Set();
+  const rows = [];
+
+  for (const r of VIEW_RECORDS) {
+    const key = getRowKey(r);
+    if (consumedKeys.has(key)) continue;
+
+    const partner = PARTNER_MAP.get(key) || null;
+    const pKey = partner ? getRowKey(partner) : null;
+    const partnerInView = !!(pKey && viewKeySet.has(pKey));
+
+    let inRec = null, outRec = null, inGhost = false, outGhost = false, sortTuple = null;
+    if (r["구분"] === "INBOUND") {
+      if (partner && partnerInView) consumedKeys.add(pKey);
+      inRec = r;
+      outRec = partner;
+      outGhost = !!(partner && !partnerInView);
+      sortTuple = getRowSortTuple(r);
+    } else {
+      if (partner && partnerInView) consumedKeys.add(pKey);
+      inRec = partner;
+      outRec = r;
+      inGhost = !!(partner && !partnerInView);
+      sortTuple = (partner && partnerInView) ? getRowSortTuple(partner) : getRowSortTuple(r);
+    }
+
+    let turnMins = null;
+    if (inRec && outRec) {
+      const inM = getEffectiveDateTime(inRec).epochMin;
+      const outM = getEffectiveDateTime(outRec).epochMin;
+      if (inM >= 0 && outM >= 0 && outM >= inM && (outM - inM) <= 48 * 60) {
+        turnMins = outM - inM;
+      }
+    }
+    rows.push({ inRec, outRec, inGhost, outGhost, sortTuple, turnMins });
+  }
+
+  rows.sort((a, b) => compareSortTuples(a.sortTuple, b.sortTuple));
+  DISPLAY_ROWS = rows;
+}
+
+function getNowKeyInfo() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const todayD = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const todayYmd = todayD.replace(/-/g, "");
+  const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return { todayD, todayYmd, hhmm, sortKey: `${todayYmd} ${hhmm}` };
 }
 
 function renderStandSummary(baseNoTerm, activeTerm, baseNoStand, activeStand) {
@@ -442,20 +1083,20 @@ function renderStandSummary(baseNoTerm, activeTerm, baseNoStand, activeStand) {
   });
 
   const allTermChip = `<span class="stand-chip ${activeTerm === "전체" ? "active" : ""}" onclick="filterByTerm('전체')">ALL (${baseNoTerm.length}편)</span>`;
-  document.getElementById("term-summary").innerHTML = `<strong style="font-size:12px;color:#00205b;">🏢 주기장 구역별 항공편수:</strong>` +
+  document.getElementById("term-summary").innerHTML = `<strong style="font-size:12px;color:#3b5954;">🏢 주기장 구역별 항공편수:</strong>` +
     allTermChip +
     Object.entries(termCounts).map(([tm, cnt]) =>
       `<span class="stand-chip ${activeTerm === tm ? "active" : ""}" onclick="filterByTerm('${tm}')">${tm} (${cnt}편)</span>`
     ).join("");
 
   const allStandChip = `<span class="stand-chip ${!activeStand ? "active" : ""}" onclick="filterByStand('')">ALL (${baseNoStand.length}편)</span>`;
-  const sorted = Object.entries(standCounts).sort((a, b) => b.at(1) - a.at(1)).slice(0, 15);
-  document.getElementById("stand-summary").innerHTML = `<strong style="font-size:12px;color:#00205b;">📍 주기장별 항공편수:</strong>` +
+  const sorted = Object.entries(standCounts).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  document.getElementById("stand-summary").innerHTML = `<strong style="font-size:12px;color:#3b5954;">📍 주기장별 항공편수:</strong>` +
     allStandChip +
     sorted.map(([st, cnt]) => {
       const val = st === "미배정" ? "" : st;
       const isActive = activeStand && activeStand === val.toUpperCase();
-      return `<span class="stand-chip ${isActive ? "active" : ""}" onclick="filterByStand('${val}')">${st === "미배정" ? "미배정" : st + "번"} (${cnt}편)</span>`;
+      return `<span class="stand-chip ${isActive ? "active" : ""}" onclick="filterByStand('${escHtml(val)}')">${st === "미배정" ? "미배정" : escHtml(st) + "번"} (${cnt}편)</span>`;
     }).join("");
 }
 
@@ -474,97 +1115,250 @@ function resetFilters() {
   ["f-io","f-type","f-term"].forEach(id => document.getElementById(id).value = "전체");
   ["f-cs","f-changed","f-cancel","f-selected"].forEach(id => document.getElementById(id).checked = false);
   document.getElementById("excel-status").style.display = "none";
-  setDefault6Hours();
+  setCarrierGroup("foreign", false);
+  setDefaultToday();
+  NEED_SCROLL_TO_NOW = true;
   applyFilters();
 }
 
-function updateCountUI() {
-  document.getElementById("result-count").textContent = `조회: ${VIEW_RECORDS.length}편 (선택: ${SELECTED_KEYS.size}편)`;
-  document.getElementById("btn-clear-sel").style.display = SELECTED_KEYS.size > 0 ? "inline-block" : "none";
-  const chkAll = document.getElementById("chk-all");
-  if (chkAll) {
-    chkAll.checked = VIEW_RECORDS.length > 0 && VIEW_RECORDS.every(r => SELECTED_KEYS.has(getRowKey(r)));
-  }
-}
-
-function renderTable(resetLimit = true) {
-  if (resetLimit) RENDER_LIMIT = 300;
-  updateCountUI();
-  const tbody = document.getElementById("tbody");
-  if (!VIEW_RECORDS.length) {
-    tbody.innerHTML = '<tr><td colspan="16" style="padding:30px;color:#64748b;">조건에 맞는 운항편이 없습니다.</td></tr>';
+function jumpToCurrentTime() {
+  const row = document.getElementById("now-divider-row");
+  if (row) {
+    scrollToNowDivider();
     return;
   }
+  NEED_SCROLL_TO_NOW = true;
+  renderTable(false);
+}
 
-  const sliceList = VIEW_RECORDS.slice(0, RENDER_LIMIT);
-  const rowsHtml = sliceList.map(r => {
-    const rKey = getRowKey(r);
-    const isChecked = SELECTED_KEYS.has(rKey);
-    const isIn = r["구분"] === "INBOUND";
-    const st = r["현황"] || "";
-    const isCancel = st.includes("결항");
-    const rowCls = `${isIn ? "row-in" : "row-out"}${isCancel ? " row-cancel" : ""}${r._changed ? " row-changed" : ""}`;
-    const code = (r["항공사코드"] || "").toUpperCase();
-    const stBadge = (st.includes("지연") || isCancel) ? `<span class="badge-delay">${st}</span>`
-                  : (st === "출발" || st === "도착") ? `<span class="badge-done">${st}</span>` : st;
-    const etaStr = r["ATD/A"] ? "-" : fmtHHMM(r["ETD/A"]);
-    const standVal = r["주기장"] || "-";
-    const zoneVal = getStandZone(r);
+function scrollToNowDivider() {
+  const wrap = document.getElementById("table-wrap");
+  const row = document.getElementById("now-divider-row");
+  if (!wrap || !row) return;
+  const theadH = document.getElementById("thead").offsetHeight || 58;
+  const wrapRect = wrap.getBoundingClientRect();
+  const rowRect = row.getBoundingClientRect();
+  wrap.scrollTop = Math.max(0, wrap.scrollTop + (rowRect.top - wrapRect.top) - theadH - 36);
+}
 
-    return `<tr class="${rowCls}">
-      <td><input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleRow('${rKey}', this.checked)"></td>
-      <td>${r["일자"] || "-"}</td>
-      <td><strong>${code}</strong> ${r["항공사명"] || ""}</td>
-      <td><strong>${r["편명"] || "-"}</strong>${r._changed ? '<span class="badge-chg">변경</span>' : ''}</td>
-      <td><strong>${isIn ? "IN/B" : "OUT/B"}</strong></td>
-      <td>${r["여객/화물"] || "-"}</td>
-      <td>${zoneVal}</td>
-      <td><span class="badge-stand" onmouseenter="showStandMap(event,'${standVal}')" onmouseleave="hideStandMap()">${standVal}</span></td>
-      <td>${r["등록기호"] || "-"}</td>
-      <td>${r["기종"] || "-"}</td>
-      <td>${r["출발지"] || "-"}</td>
-      <td>${r["도착지"] || "-"}</td>
-      <td>${fmtHHMM(r["STD/A"])}</td>
-      <td style="color:#0066a6;font-weight:bold;">${etaStr}</td>
-      <td style="color:#0d9488;font-weight:bold;">${fmtHHMM(r["ATD/A"])}</td>
-      <td>${stBadge || "-"}</td>
-    </tr>`;
-  }).join("");
+function updateCountUI() {
+  const fIO = document.getElementById("f-io").value;
+  if (fIO === "전체") {
+    const inCnt = VIEW_RECORDS.filter(r => r["구분"] === "INBOUND").length;
+    const outCnt = VIEW_RECORDS.length - inCnt;
+    document.getElementById("result-count").textContent = `조회: ${VIEW_RECORDS.length}편 (IN ${inCnt} / OUT ${outCnt} · 선택: ${SELECTED_KEYS.size}편)`;
 
-  const moreBtn = VIEW_RECORDS.length > RENDER_LIMIT
-    ? `<tr><td colspan="16" style="padding:14px;background:#f8fafc;"><button class="btn btn-primary" onclick="RENDER_LIMIT+=300;renderTable(false);">▼ 더 보기 (${RENDER_LIMIT} / ${VIEW_RECORDS.length}편 표시 중)</button></td></tr>`
+    const inRecs = VIEW_RECORDS.filter(r => r["구분"] === "INBOUND");
+    const outRecs = VIEW_RECORDS.filter(r => r["구분"] === "OUTBOUND");
+    const chkIn = document.getElementById("chk-all-in");
+    const chkOut = document.getElementById("chk-all-out");
+    if (chkIn) chkIn.checked = inRecs.length > 0 && inRecs.every(r => SELECTED_KEYS.has(getRowKey(r)));
+    if (chkOut) chkOut.checked = outRecs.length > 0 && outRecs.every(r => SELECTED_KEYS.has(getRowKey(r)));
+  } else {
+    document.getElementById("result-count").textContent = `조회: ${VIEW_RECORDS.length}편 (선택: ${SELECTED_KEYS.size}편)`;
+    const chkAll = document.getElementById("chk-all");
+    if (chkAll) chkAll.checked = VIEW_RECORDS.length > 0 && VIEW_RECORDS.every(r => SELECTED_KEYS.has(getRowKey(r)));
+  }
+
+  const remainEl = document.getElementById("myjob-remain");
+  if (SELECTED_KEYS.size > 0 && RECORD_BY_KEY.size > 0) {
+    let remIn = 0, remOut = 0;
+    for (const k of SELECTED_KEYS) {
+      const r = RECORD_BY_KEY.get(k);
+      if (!r) continue;
+      const st = normStatus(r["현황"]);
+      if (st.includes("결항") || st.includes("회항")) continue;
+      if (r["구분"] === "INBOUND" && st !== "도착") remIn++;
+      else if (r["구분"] === "OUTBOUND" && st !== "출발") remOut++;
+    }
+    remainEl.textContent = `MY JOB 남은편: IN ${remIn} / OUT ${remOut}`;
+    remainEl.style.display = "inline-block";
+  } else {
+    remainEl.style.display = "none";
+  }
+
+  document.getElementById("btn-clear-sel").style.display = SELECTED_KEYS.size > 0 ? "inline-block" : "none";
+}
+
+function fmtTurnHover(mins) {
+  if (mins === null || mins === undefined) return "";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? `지상체류 ${h}시간 ${m}분` : `지상체류 ${m}분`;
+}
+
+function buildSideCellsHtml(r, side, isGhost, isSplitLeft, turnMins = null) {
+  const divCls = isSplitLeft ? " split-div" : "";
+  if (!r) {
+    return `<td colspan="11" class="cell-empty${divCls}">-</td>`;
+  }
+
+  const rKey = getRowKey(r);
+  const isChecked = SELECTED_KEYS.has(rKey);
+  const st = r["현황"] || "";
+  const stNorm = normStatus(st);
+  const isCancel = stNorm.includes("결항");
+  const code = (r["항공사코드"] || "").toUpperCase();
+  const airlineFull = `${code} ${r["항공사명"] || ""}`.trim();
+  const fltTitle = airlineFull ? ` title="${escHtml(airlineFull)} (더블클릭: 복사)"` : ` title="더블클릭: 복사"`;
+
+  const diff = DIFF_MAP.get(rKey);
+  const baseCls = isGhost
+    ? "cell-ghost"
+    : `${side === "IN" ? "cell-in" : "cell-out"}${isCancel ? " cell-cancel" : ""}${r._changed ? " cell-changed" : ""}`;
+
+  let stHtml = escHtml(st || "-");
+  if (!isGhost) {
+    if (stNorm.includes("지연") || isCancel || stNorm.includes("회항")) {
+      stHtml = `<span class="badge-delay">${escHtml(st)}</span>`;
+    } else if (stNorm === "출발" || stNorm === "도착") {
+      stHtml = `<span class="badge-done">${escHtml(st)}</span>`;
+    } else if (stNorm === "탑승마감" || stNorm === "마감예정" || stNorm === "탑승중") {
+      stHtml = `<span class="badge-board">${escHtml(st)}</span>`;
+    }
+  }
+
+  const standCur = r["주기장"] || "-";
+  const standPrevHtml = (!isGhost && diff && diff.prevStand && diff.prevStand !== standCur)
+    ? `<span class="diff-prev">(←${escHtml(diff.prevStand)})</span>`
     : "";
 
-  tbody.innerHTML = rowsHtml + moreBtn;
+  const etaRaw = r["ATD/A"] ? "-" : fmtHHMM(r["ETD/A"]);
+  const etdPrevHtml = (!isGhost && etaRaw !== "-" && diff && diff.prevEtd && diff.prevEtd !== etaRaw)
+    ? `<span class="diff-prev">(←${escHtml(diff.prevEtd)})</span>`
+    : "";
+
+  const portVal = side === "IN" ? (r["출발지"] || "-") : (r["도착지"] || "-");
+  const chkCell = isGhost
+    ? `<span class="badge-ghost" title="조회 범위 밖 연결편 (참고용)">연결</span>`
+    : `<input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleRow('${escHtml(rKey)}', this.checked)">`;
+
+  const turnBadge = (side === "OUT" && turnMins !== null && turnMins <= 60)
+    ? `<span class="badge-short" title="${fmtTurnHover(turnMins)} (숏턴)">⚡${turnMins}m</span>`
+    : "";
+  const regTitle = (turnMins !== null) ? ` title="${fmtTurnHover(turnMins)}"` : "";
+  const dblAttr = `ondblclick="copyFlightLine(event, '${escHtml(rKey)}')"`;
+
+  return `
+    <td class="${baseCls}">${chkCell}</td>
+    <td class="${baseCls}" ${dblAttr}>${escHtml(r["일자"] || "-")}</td>
+    <td class="${baseCls}"${fltTitle} ${dblAttr} style="cursor:pointer;"><strong>${escHtml(r["편명"] || "-")}</strong>${(!isGhost && r._changed) ? '<span class="badge-chg">변경</span>' : ''}</td>
+    <td class="${baseCls}" ${dblAttr}>${escHtml(standCur)}${standPrevHtml}</td>
+    <td class="${baseCls}"${regTitle} ${dblAttr}>${escHtml(r["등록기호"] || "-")}${turnBadge}</td>
+    <td class="${baseCls}" ${dblAttr}>${escHtml(r["기종"] || "-")}</td>
+    <td class="${baseCls}" ${dblAttr}>${escHtml(portVal)}</td>
+    <td class="${baseCls}" ${dblAttr}>${escHtml(fmtHHMM(r["STD/A"]))}</td>
+    <td class="${baseCls} ${isGhost ? "" : "time-est"}" ${dblAttr}>${escHtml(etaRaw)}${etdPrevHtml}</td>
+    <td class="${baseCls} ${isGhost ? "" : "time-act"}" ${dblAttr}>${escHtml(fmtHHMM(r["ATD/A"]))}</td>
+    <td class="${baseCls}${divCls}" ${dblAttr}>${stHtml}</td>
+  `;
 }
 
-function showStandMap(e, stand) {
-  const n = parseInt(String(stand).replace(/\D/g, ""), 10);
-  if (!n) return;
-  let zone = "제1여객터미널 (T1) 계류장", cx = 130, cy = 78;
-  if (n >= 600 && n < 700) { zone = "화물터미널 (Cargo) 계류장"; cx = 216; cy = 83; }
-  else if ((n >= 300 && n < 600) || n >= 700) { zone = "원격 계류장 (Remote Apron)"; cx = 42; cy = 48; }
-  else if (n >= 200 && n < 300) { zone = "제2여객터미널 (T2) 계류장"; cx = 130; cy = 24; }
-  else if (n >= 100 && n < 200) { zone = "탑승동 (Concourse)"; cx = 130; cy = 50; }
-  else if (n <= 25) { zone = "T1 동편 계류장 (East)"; cx = 175; cy = 78; }
-  else { zone = "T1 서편 계류장 (West)"; cx = 85; cy = 78; }
+function renderTable(resetLimit = true, fIO = document.getElementById("f-io").value) {
+  if (resetLimit) RENDER_LIMIT = 400;
+  const thead = document.getElementById("thead");
+  const tbody = document.getElementById("tbody");
 
-  const tip = document.getElementById("stand-tooltip");
-  tip.innerHTML = `<div style="font-weight:bold;color:#38bdf8;margin-bottom:4px;">📍 ${stand}번 주기장 위치</div>
-    <div style="font-size:12px;margin-bottom:8px;">${zone}</div>
-    <svg width="246" height="105" style="background:#1e293b;border-radius:6px;">
-      <rect x="85" y="16" width="90" height="14" rx="3" fill="#475569"/><text x="130" y="26" fill="#fff" font-size="9" text-anchor="middle">T2</text>
-      <rect x="14" y="36" width="54" height="24" rx="3" fill="#475569"/><text x="41" y="51" fill="#fff" font-size="8" text-anchor="middle">원격</text>
-      <rect x="80" y="43" width="100" height="12" rx="3" fill="#475569"/><text x="130" y="52" fill="#fff" font-size="8" text-anchor="middle">탑승동</text>
-      <rect x="65" y="70" width="130" height="16" rx="3" fill="#475569"/><text x="130" y="81" fill="#fff" font-size="9" text-anchor="middle">T1</text>
-      <rect x="195" y="72" width="42" height="22" rx="3" fill="#475569"/><text x="216" y="86" fill="#fff" font-size="8" text-anchor="middle">화물</text>
-      <circle cx="${cx}" cy="${cy}" r="8" fill="#f97316" stroke="#fff" stroke-width="2"/>
-    </svg>`;
-  tip.style.left = Math.min(window.innerWidth - 285, e.clientX + 14) + "px";
-  tip.style.top = Math.min(window.innerHeight - 165, e.clientY + 14) + "px";
-  tip.style.display = "block";
+  const nowInfo = getNowKeyInfo();
+  const fFromD = document.getElementById("f-from-d").value;
+  const fToD = document.getElementById("f-to-d").value;
+  const showNowLine = (!fFromD || fFromD <= nowInfo.todayD) && (!fToD || fToD >= nowInfo.todayD);
+
+  let nowIdx = -1;
+  if (showNowLine && DISPLAY_ROWS.length) {
+    if (fIO === "전체") {
+      nowIdx = DISPLAY_ROWS.findIndex(pair => pair.sortTuple.sortKey >= nowInfo.sortKey);
+    } else {
+      nowIdx = DISPLAY_ROWS.findIndex(r => getEffectiveDateTime(r).sortKey >= nowInfo.sortKey);
+    }
+    if (nowIdx === -1) nowIdx = DISPLAY_ROWS.length;
+  }
+
+  if (NEED_SCROLL_TO_NOW && nowIdx >= 0 && nowIdx >= RENDER_LIMIT) {
+    RENDER_LIMIT = nowIdx + 150;
+  }
+
+  const colCount = fIO === "전체" ? 22 : 11;
+  const nowRowHtml = `<tr id="now-divider-row" class="now-divider"><td colspan="${colCount}">⏱ 현재 시각 ${escHtml(nowInfo.hhmm)} 기준</td></tr>`;
+
+  if (fIO === "전체") {
+    thead.innerHTML = `
+      <tr class="th-group">
+        <th colspan="11" class="th-in-banner">🛬 IN/B (도착)</th>
+        <th colspan="11" class="th-out-banner">🛫 OUT/B (출발)</th>
+      </tr>
+      <tr class="th-cols">
+        <th class="th-in-col"><input type="checkbox" id="chk-all-in" onchange="toggleSelectSide('INBOUND', this.checked)"></th>
+        <th class="th-in-col">일자</th><th class="th-in-col">편명</th><th class="th-in-col">주기장</th><th class="th-in-col">등록기호</th><th class="th-in-col">기종</th>
+        <th class="th-in-col">출발</th><th class="th-in-col">STA</th><th class="th-in-col">ETA</th><th class="th-in-col">ATA</th><th class="th-in-col split-div">현황</th>
+        <th class="th-out-col"><input type="checkbox" id="chk-all-out" onchange="toggleSelectSide('OUTBOUND', this.checked)"></th>
+        <th class="th-out-col">일자</th><th class="th-out-col">편명</th><th class="th-out-col">주기장</th><th class="th-out-col">등록기호</th><th class="th-out-col">기종</th>
+        <th class="th-out-col">도착</th><th class="th-out-col">STD</th><th class="th-out-col">ETD</th><th class="th-out-col">ATD</th><th class="th-out-col">현황</th>
+      </tr>`;
+
+    updateCountUI();
+    if (!DISPLAY_ROWS.length) {
+      tbody.innerHTML = '<tr><td colspan="22" style="padding:30px;color:#737568;">조건에 맞는 운항편이 없습니다.</td></tr>';
+      NEED_SCROLL_TO_NOW = false;
+      return;
+    }
+
+    const sliceList = DISPLAY_ROWS.slice(0, RENDER_LIMIT);
+    const parts = [];
+    sliceList.forEach((pair, idx) => {
+      if (idx === nowIdx) parts.push(nowRowHtml);
+      parts.push(`<tr>${buildSideCellsHtml(pair.inRec, "IN", pair.inGhost, true, pair.turnMins)}${buildSideCellsHtml(pair.outRec, "OUT", pair.outGhost, false, pair.turnMins)}</tr>`);
+    });
+    if (nowIdx === sliceList.length && DISPLAY_ROWS.length <= RENDER_LIMIT) parts.push(nowRowHtml);
+
+    const moreBtn = DISPLAY_ROWS.length > RENDER_LIMIT
+      ? `<tr><td colspan="22" style="padding:14px;background:#f7f4ec;"><button class="btn btn-primary" onclick="RENDER_LIMIT+=300;renderTable(false);">▼ 더 보기 (${RENDER_LIMIT} / ${DISPLAY_ROWS.length}줄 표시 중)</button></td></tr>`
+      : "";
+    tbody.innerHTML = parts.join("") + moreBtn;
+  } else {
+    const isIn = fIO === "INBOUND";
+    const colCls = isIn ? "th-in-col" : "th-out-col";
+    thead.innerHTML = `
+      <tr class="th-cols">
+        <th class="${colCls}"><input type="checkbox" id="chk-all" onchange="toggleSelectAll(this.checked)"></th>
+        <th class="${colCls}">일자</th>
+        <th class="${colCls}">편명</th>
+        <th class="${colCls}">주기장</th>
+        <th class="${colCls}">등록기호</th>
+        <th class="${colCls}">기종</th>
+        <th class="${colCls}">${isIn ? "출발" : "도착"}</th>
+        <th class="${colCls}">${isIn ? "STA" : "STD"}</th>
+        <th class="${colCls}">${isIn ? "ETA" : "ETD"}</th>
+        <th class="${colCls}">${isIn ? "ATA" : "ATD"}</th>
+        <th class="${colCls}">현황</th>
+      </tr>`;
+
+    updateCountUI();
+    if (!DISPLAY_ROWS.length) {
+      tbody.innerHTML = '<tr><td colspan="11" style="padding:30px;color:#737568;">조건에 맞는 운항편이 없습니다.</td></tr>';
+      NEED_SCROLL_TO_NOW = false;
+      return;
+    }
+
+    const sliceList = DISPLAY_ROWS.slice(0, RENDER_LIMIT);
+    const parts = [];
+    sliceList.forEach((r, idx) => {
+      if (idx === nowIdx) parts.push(nowRowHtml);
+      parts.push(`<tr>${buildSideCellsHtml(r, isIn ? "IN" : "OUT", false, false, null)}</tr>`);
+    });
+    if (nowIdx === sliceList.length && DISPLAY_ROWS.length <= RENDER_LIMIT) parts.push(nowRowHtml);
+
+    const moreBtn = DISPLAY_ROWS.length > RENDER_LIMIT
+      ? `<tr><td colspan="11" style="padding:14px;background:#f7f4ec;"><button class="btn btn-primary" onclick="RENDER_LIMIT+=300;renderTable(false);">▼ 더 보기 (${RENDER_LIMIT} / ${DISPLAY_ROWS.length}편 표시 중)</button></td></tr>`
+      : "";
+    tbody.innerHTML = parts.join("") + moreBtn;
+  }
+
+  if (NEED_SCROLL_TO_NOW) {
+    NEED_SCROLL_TO_NOW = false;
+    requestAnimationFrame(scrollToNowDivider);
+  }
 }
-function hideStandMap() { document.getElementById("stand-tooltip").style.display = "none"; }
 
 function toggleRow(k, chk) {
   if (chk) SELECTED_KEYS.add(k); else SELECTED_KEYS.delete(k);
@@ -574,6 +1368,21 @@ function toggleRow(k, chk) {
     return;
   }
   updateCountUI();
+}
+
+function toggleSelectSide(io, chk) {
+  VIEW_RECORDS.forEach(r => {
+    if (r["구분"] === io) {
+      if (chk) SELECTED_KEYS.add(getRowKey(r));
+      else SELECTED_KEYS.delete(getRowKey(r));
+    }
+  });
+  saveSelectedKeys();
+  if (document.getElementById("f-selected").checked) {
+    applyFilters();
+    return;
+  }
+  renderTable(false);
 }
 
 function toggleSelectAll(chk) {
@@ -595,33 +1404,32 @@ function clearSelected() {
 }
 
 function initHourSelects() {
-  const opts = ['<option value="">시간</option>'];
+  const fromOpts = ['<option value="">시간</option>'];
+  const toOpts = ['<option value="">시간</option>'];
   for (let h = 0; h < 24; h++) {
     const hh = String(h).padStart(2, "0");
-    opts.push(`<option value="${hh}">${hh}시</option>`);
+    fromOpts.push(`<option value="${hh}">${hh}시</option>`);
+    toOpts.push(`<option value="${hh}">${hh}시</option>`);
   }
-  document.getElementById("f-from-h").innerHTML = opts.join("");
-  document.getElementById("f-to-h").innerHTML = opts.join("");
+  toOpts.push('<option value="24">24시</option>');
+  document.getElementById("f-from-h").innerHTML = fromOpts.join("");
+  document.getElementById("f-to-h").innerHTML = toOpts.join("");
 }
 
-function setDefault6Hours() {
+function setDefaultToday() {
   const now = new Date();
   const pad = n => String(n).padStart(2, "0");
-  let fromD = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const end = new Date(now.getTime() + 6 * 60 * 60 * 1000);
-  let toD = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`;
-  if (DATE_MIN && fromD < DATE_MIN) fromD = DATE_MIN;
-  if (DATE_MAX && fromD > DATE_MAX) fromD = DATE_MAX;
-  if (DATE_MIN && toD < DATE_MIN) toD = DATE_MIN;
-  if (DATE_MAX && toD > DATE_MAX) toD = DATE_MAX;
+  let todayD = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  if (DATE_MIN && todayD < DATE_MIN) todayD = DATE_MIN;
+  if (DATE_MAX && todayD > DATE_MAX) todayD = DATE_MAX;
 
-  document.getElementById("f-from-d").value = fromD;
-  document.getElementById("f-from-h").value = pad(now.getHours());
-  document.getElementById("f-to-d").value = toD;
-  document.getElementById("f-to-h").value = pad(end.getHours());
+  document.getElementById("f-from-d").value = todayD;
+  document.getElementById("f-from-h").value = "00";
+  document.getElementById("f-to-d").value = todayD;
+  document.getElementById("f-to-h").value = "24";
 }
 
-// ===== 순수 브라우저 내장 XLSX(ZIP+XML) 파서 (외부 라이브러리 0개) =====
+// ===== 순수 브라우저 내장 XLSX(ZIP+XML) 파서 =====
 async function parseZipEntries(buffer) {
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
@@ -772,7 +1580,7 @@ async function handleExcelUpload(ev) {
     LOADED_XLSX = { zip, sheets, sharedStrings };
 
     const sel = document.getElementById("excel-sheet-sel");
-    sel.innerHTML = sheets.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+    sel.innerHTML = sheets.map(s => `<option value="${escHtml(s.name)}">${escHtml(s.name)}</option>`).join("");
     const defaultSheet = sheets.find(s => s.name.trim() === "외항기") || sheets.find(s => s.name.includes("외항기")) || sheets[0];
     sel.value = defaultSheet.name;
     sel.style.display = "inline-block";
@@ -855,7 +1663,7 @@ async function applyExcelSheet(sheetName) {
   }
 
   let fromDH = `${detectedDate} 00`;
-  let toDH = `${detectedDate} 23`;
+  let toDH = `${detectedDate} 24`;
 
   const matchedDHs = matched.map(r => getEffectiveDateTime(r).dh).filter(Boolean).sort();
   if (matchedDHs.length) {
@@ -872,6 +1680,8 @@ async function applyExcelSheet(sheetName) {
   document.getElementById("f-changed").checked = false;
   document.getElementById("f-cancel").checked = false;
   document.getElementById("f-cs").checked = hasCsMatch;
+
+  setCarrierGroup("all", false);
 
   document.getElementById("f-from-d").value = fromDH.slice(0, 10);
   document.getElementById("f-from-h").value = fromDH.slice(11, 13);
@@ -896,10 +1706,14 @@ async function applyExcelSheet(sheetName) {
 
 function openAirlineModal() {
   const map = new Map();
-  ALL_RECORDS.forEach(r => { const c = (r["항공사코드"] || "").toUpperCase(); if (c && !map.has(c)) map.set(c, r["항공사명"] || c); });
+  ALL_RECORDS.forEach(r => {
+    if (!matchCarrierGroup(r)) return;
+    const c = (r["항공사코드"] || "").toUpperCase();
+    if (c && !map.has(c)) map.set(c, r["항공사명"] || c);
+  });
   const sel = new Set(document.getElementById("f-airline").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean));
-  document.getElementById("al-list").innerHTML = [...map.entries()].sort((a,b) => a.at(0).localeCompare(b.at(0))).map(([c, n]) =>
-    `<label style="font-size:12px;"><input type="checkbox" value="${c}" ${sel.has(c) ? "checked" : ""}> <strong>${c}</strong> (${n})</label>`
+  document.getElementById("al-list").innerHTML = [...map.entries()].sort((a,b) => a[0].localeCompare(b[0])).map(([c, n]) =>
+    `<label style="font-size:12px;"><input type="checkbox" value="${escHtml(c)}" ${sel.has(c) ? "checked" : ""}> <strong>${escHtml(c)}</strong> (${escHtml(n)})</label>`
   ).join("");
   document.getElementById("al-modal").style.display = "flex";
 }
@@ -918,7 +1732,7 @@ function downloadMyJobCSV() {
     alert("내보낼 항공편이 없습니다.");
     return;
   }
-  targetList.sort((a, b) => getEffectiveDateTime(a).sortKey.localeCompare(getEffectiveDateTime(b).sortKey));
+  targetList.sort(compareFlightTime);
   const seen = new Set();
   const lines = ["날짜,편명"];
   targetList.forEach(r => {
@@ -942,8 +1756,10 @@ function downloadMyJobCSV() {
 
 window.addEventListener("DOMContentLoaded", () => {
   loadSelectedKeys();
+  loadAlarmState();
   initHourSelects();
-  setDefault6Hours();
+  setDefaultToday();
+  setCarrierGroup("foreign", false);
   fetchDB();
   setInterval(() => fetchDB(true), 30000);
 });
